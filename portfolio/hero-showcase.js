@@ -24,6 +24,13 @@ import {
     Vector3,
     WebGLRenderer,
 } from "./lib/three-0.186.1.min.js?v=20261122k";
+import {
+    ensureCoverFonts,
+    getCoverSpec,
+    renderCoverMaps,
+    renderCoverPreview,
+    renderSpineMaps,
+} from "./monograph-cover.js?v=20261201b";
 
 const W = window.WON;
 const heroEl = document.getElementById("hero");
@@ -230,281 +237,19 @@ function webgl2Available() {
     }
 }
 
-// ---------- Procedural High-DPI Cover, Spine & Page-Edge Artwork ----------
-
-function roundedRectPath(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-}
-
-function drawCoverCanvas(entry, iconImage) {
-    const cw = 768;
-    const ch = 1080;
-    const c = document.createElement("canvas");
-    c.width = cw;
-    c.height = ch;
-    const ctx = c.getContext("2d");
-
-    // 1. Deep obsidian monograph stock with gentle top-light gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, cw * 0.7, ch);
-    bgGrad.addColorStop(0, "#1C1C22");
-    bgGrad.addColorStop(0.42, entry.tone || "#121216");
-    bgGrad.addColorStop(1, "#09090B");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, cw, ch);
-
-    // Subtle radial ambient glow behind emblem
-    const cx = cw / 2;
-    const emblemY = 604;
-    const radGrad = ctx.createRadialGradient(cx, emblemY, 24, cx, emblemY, 340);
-    radGrad.addColorStop(0, "rgba(255, 255, 255, 0.14)");
-    radGrad.addColorStop(0.45, "rgba(255, 255, 255, 0.04)");
-    radGrad.addColorStop(1, "rgba(8, 8, 8, 0)");
-    ctx.fillStyle = radGrad;
-    ctx.fillRect(0, 0, cw, ch);
-
-    // Subtle tactile paper/anodized micro-grain
-    ctx.fillStyle = "rgba(255, 255, 255, 0.018)";
-    for (let y = 0; y < ch; y += 6) {
-        ctx.fillRect(0, y, cw, 1);
-    }
-
-    // 2. Architectural double frame & Swiss registration marks
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(28, 28, cw - 56, ch - 56);
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(46, 46, cw - 92, ch - 92);
-
-    // Corner L-brackets
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.56)";
-    ctx.lineWidth = 2.5;
-    const corners = [
-        [28, 28, 1, 1],
-        [cw - 28, 28, -1, 1],
-        [28, ch - 28, 1, -1],
-        [cw - 28, ch - 28, -1, -1],
-    ];
-    for (const [x, y, dx, dy] of corners) {
-        ctx.beginPath();
-        ctx.moveTo(x, y + dy * 22);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x + dx * 22, y);
-        ctx.stroke();
-    }
-
-    // 3. Top archival kicker + signature won-space red dot
-    ctx.fillStyle = "#EF1D2D";
-    ctx.beginPath();
-    ctx.arc(cx, 88, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
-    ctx.font = '500 18px "Jost", "IBM Plex Sans KR", sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const kickerText = `WON ARCHIVE  ·  EDITION ${entry.edition}`.toUpperCase();
-    ctx.fillText(kickerText, cx, 126);
-
-    // Thin divider beneath kicker
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - 88, 152);
-    ctx.lineTo(cx + 88, 152);
-    ctx.stroke();
-
-    // 4. Editorial Cormorant Garamond Title
-    const title = entry.project.title || entry.project.name;
-    const isKo = hasKorean(title);
-    const maxTitleW = cw - 148;
-    let fontSize = isKo ? 72 : 84;
-    const titleFamily = isKo
-        ? '"IBM Plex Sans KR", "Jost", sans-serif'
-        : '"Cormorant Garamond", Georgia, serif';
-    ctx.font = `${isKo ? "500" : "400"} ${fontSize}px ${titleFamily}`;
-    while (ctx.measureText(title).width > maxTitleW && fontSize > 42) {
-        fontSize -= 4;
-        ctx.font = `${isKo ? "500" : "400"} ${fontSize}px ${titleFamily}`;
-    }
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillText(title, cx, 234);
-
-    // Subtitle in italic editorial serif
-    ctx.fillStyle = "rgba(255, 255, 255, 0.66)";
-    ctx.font = 'italic 400 28px "Cormorant Garamond", "IBM Plex Sans KR", Georgia, serif';
-    const sub = entry.subtitle.length > 42 ? `${entry.subtitle.slice(0, 41)}…` : entry.subtitle;
-    ctx.fillText(sub, cx, 294);
-
-    // 5. Centerpiece Geometric Medallion & Real App Icon
-    // Crosshair axes
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(68, emblemY);
-    ctx.lineTo(cw - 68, emblemY);
-    ctx.moveTo(cx, 356);
-    ctx.lineTo(cx, 852);
-    ctx.stroke();
-
-    // Concentric technical rings
-    const ringRadii = [238, 198, 156];
-    ringRadii.forEach((r, idx) => {
-        ctx.strokeStyle = idx === 1 ? "rgba(255, 255, 255, 0.2)" : "rgba(255, 255, 255, 0.09)";
-        ctx.lineWidth = idx === 1 ? 1.5 : 1;
-        ctx.beginPath();
-        ctx.arc(cx, emblemY, r, 0, Math.PI * 2);
-        ctx.stroke();
-    });
-
-    // 36 precision dial ticks on middle ring
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 36; i += 1) {
-        const a = (i / 36) * Math.PI * 2;
-        const inner = i % 3 === 0 ? 186 : 192;
-        const outer = 204;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * inner, emblemY + Math.sin(a) * inner);
-        ctx.lineTo(cx + Math.cos(a) * outer, emblemY + Math.sin(a) * outer);
-        ctx.stroke();
-    }
-
-    // Small cardinal diamond markers
-    ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
-    for (let i = 0; i < 4; i += 1) {
-        const a = (i * Math.PI) / 2;
-        const rx = cx + Math.cos(a) * 238;
-        const ry = emblemY + Math.sin(a) * 238;
-        ctx.save();
-        ctx.translate(rx, ry);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-3.5, -3.5, 7, 7);
-        ctx.restore();
-    }
-
-    // Real App Icon inlaid inside squircle medallion
-    const iconSize = 248;
-    const iconX = cx - iconSize / 2;
-    const iconY = emblemY - iconSize / 2;
-    const iconR = 56;
-
-    // Soft plinth shadow
-    ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
-    ctx.shadowBlur = 42;
-    ctx.shadowOffsetY = 18;
-    roundedRectPath(ctx, iconX, iconY, iconSize, iconSize, iconR);
-    ctx.fillStyle = "#121216";
-    ctx.fill();
-    ctx.restore();
-
-    // Draw real app icon clipped cleanly
-    ctx.save();
-    roundedRectPath(ctx, iconX, iconY, iconSize, iconSize, iconR);
-    ctx.clip();
-    if (iconImage && iconImage.complete && iconImage.naturalWidth > 0) {
-        ctx.drawImage(iconImage, iconX, iconY, iconSize, iconSize);
-    } else {
-        ctx.fillStyle = "#18181E";
-        ctx.fillRect(iconX, iconY, iconSize, iconSize);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-        ctx.font = '300 72px "Cormorant Garamond", serif';
-        ctx.fillText(title.slice(0, 2).toUpperCase(), cx, emblemY);
-    }
-    // Delicate top-edge glass gloss
-    const gloss = ctx.createLinearGradient(iconX, iconY, iconX, iconY + iconSize * 0.45);
-    gloss.addColorStop(0, "rgba(255, 255, 255, 0.2)");
-    gloss.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = gloss;
-    ctx.fillRect(iconX, iconY, iconSize, iconSize * 0.45);
-    ctx.restore();
-
-    // Crisp silver rim around icon
-    roundedRectPath(ctx, iconX, iconY, iconSize, iconSize, iconR);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 6. Bottom Colophon Plate
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(88, 926);
-    ctx.lineTo(cw - 88, 926);
-    ctx.stroke();
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.74)";
-    ctx.font = '500 17px "Jost", "IBM Plex Sans KR", sans-serif';
-    const metaLine = `${formatDate(entry.project.date)}   ·   ${(entry.project.genre || "APP").toUpperCase()}   ·   ${platformLabel(entry.project).toUpperCase()}`;
-    ctx.fillText(metaLine, cx, 964);
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
-    ctx.font = '500 14px "Jost", sans-serif';
-    ctx.fillText(`WON-SPACE.COM  ·  CATALOG ${entry.catalogNo}`, cx, 1002);
-
-    return c.toDataURL("image/png");
-}
-
-function drawSpineTexture(entry) {
-    const c = document.createElement("canvas");
-    c.width = 96;
-    c.height = 1024;
-    const ctx = c.getContext("2d");
-
-    const grad = ctx.createLinearGradient(0, 0, 96, 0);
-    grad.addColorStop(0, "#0A0A0D");
-    grad.addColorStop(0.5, "#1A1A20");
-    grad.addColorStop(1, "#0B0B0E");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 96, 1024);
-
-    // Crown red band
-    ctx.fillStyle = "#EF1D2D";
-    ctx.fillRect(14, 72, 68, 5);
-
-    // Subtle vertical silver rules
-    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-    ctx.fillRect(14, 104, 68, 1);
-    ctx.fillRect(14, 924, 68, 1);
-
-    // Vertical spine title
-    ctx.save();
-    ctx.translate(48, 512);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
-    ctx.font = '500 22px "Jost", "IBM Plex Sans KR", sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const spineText = `${entry.project.title.toUpperCase()}   ·   ${entry.project.year}`;
-    ctx.fillText(spineText.slice(0, 28), 0, 0);
-    ctx.restore();
-
-    return c.toDataURL("image/png");
-}
+// ---------- Procedural Archival Page-Edge Artwork ----------
 
 function drawPageEdgeTexture() {
     const c = document.createElement("canvas");
     c.width = 128;
     c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#C4C4CC";
+    ctx.fillStyle = "#E6E0D2";
     ctx.fillRect(0, 0, 128, 512);
 
-    // Fine vertical sheet striations (representing stacked silver-ivory archival folios)
+    // Fine vertical sheet striations (stacked archival ivory-silver folios)
     for (let x = 0; x < 128; x += 4) {
-        ctx.fillStyle = x % 8 === 0 ? "rgba(18, 18, 22, 0.42)" : "rgba(255, 255, 255, 0.25)";
+        ctx.fillStyle = x % 8 === 0 ? "rgba(40, 34, 26, 0.2)" : "rgba(255, 255, 255, 0.22)";
         ctx.fillRect(x, 0, 2, 512);
     }
     return c.toDataURL("image/png");
@@ -516,22 +261,24 @@ function buildStudioEnvironment(renderer, size) {
     const envScene = new Scene();
     const room = new Mesh(
         new BoxGeometry(1, 1, 1),
-        new MeshBasicMaterial({ color: 0x09090b, side: BackSide })
+        new MeshBasicMaterial({ color: 0x0b0b0e, side: BackSide })
     );
     room.scale.set(90, 60, 90);
     envScene.add(room);
 
     const panels = [
-        // Wide soft key overhead
-        { w: 46, h: 10, color: 0xfffdf8, intensity: 2.8, pos: [0, 20, 16], look: [0, 0, 0] },
-        // Front-left sculpted key
-        { w: 12, h: 36, color: 0xf4f6fa, intensity: 3.6, pos: [-26, 6, 18], look: [0, 0, 0] },
-        // Right crisp silver rim (illuminates page edge & fanned folios)
-        { w: 8, h: 34, color: 0xffffff, intensity: 4.0, pos: [26, 5, 10], look: [0, 0, 0] },
+        // Broad front-upper gallery softbox (reads across matte cloth & silver foil)
+        { w: 48, h: 24, color: 0xf6f6f8, intensity: 1.55, pos: [0, 14, 28], look: [0, 0, 0] },
+        // Crisp upper-left specular ribbon (glints across foil typography & emblems on hover/orbit)
+        { w: 14, h: 36, color: 0xffffff, intensity: 4.4, pos: [-22, 10, 22], look: [0, 0, 0] },
+        // Right silver rim & page-edge kicker (illuminates fanned leaves & foil bevels)
+        { w: 10, h: 36, color: 0xf4f6fa, intensity: 4.2, pos: [26, 7, 14], look: [0, 0, 0] },
+        // Overhead skylight strip
+        { w: 42, h: 10, color: 0xfffdf8, intensity: 2.6, pos: [0, 22, 12], look: [0, 0, 0] },
         // Back subtle halo
-        { w: 30, h: 8, color: 0xd8dce4, intensity: 1.5, pos: [0, 10, -28], look: [0, 0, 0] },
-        // Subtle signature red floor whisper
-        { w: 22, h: 4, color: 0xef1d2d, intensity: 0.48, pos: [0, -14, 16], look: [0, 0, 0] },
+        { w: 30, h: 8, color: 0xd8dce4, intensity: 1.4, pos: [0, 10, -28], look: [0, 0, 0] },
+        // Restrained crimson floor whisper
+        { w: 20, h: 3.5, color: 0xe52834, intensity: 0.34, pos: [0, -15, 16], look: [0, 0, 0] },
     ];
 
     for (const p of panels) {
@@ -608,6 +355,7 @@ function initShowcase() {
     }
 
     // Build WebGL fallback triptych synced with activeCarousel (shown when .no-webgl is active)
+    // Each card is the same generated cover artwork as the 3D volume — never a store app icon
     function renderFallbackTriptych() {
         if (!fallbackWrap || !flagshipEntries.length) return;
         fallbackWrap.textContent = "";
@@ -619,25 +367,14 @@ function initShowcase() {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "fallback-monograph";
+            btn.setAttribute("aria-label", `Inspect ${entry.project.title} — Edition ${entry.edition}, ${entry.subtitle}`);
             if (offset === 0) btn.setAttribute("aria-current", "true");
 
-            const editionSpan = document.createElement("span");
-            editionSpan.textContent = `Edition ${entry.edition}`;
+            const art = renderCoverPreview(entry);
+            art.className = "fallback-monograph-art";
+            art.setAttribute("aria-hidden", "true");
+            btn.appendChild(art);
 
-            const img = document.createElement("img");
-            img.src = entry.project.icon;
-            img.alt = "";
-            img.width = 84;
-            img.height = 84;
-
-            const strong = document.createElement("strong");
-            strong.textContent = entry.project.title;
-            if (hasKorean(entry.project.title)) strong.lang = "ko";
-
-            const metaSpan = document.createElement("span");
-            metaSpan.textContent = `${formatDate(entry.project.date)} · ${entry.project.genre || "App"}`;
-
-            btn.append(editionSpan, img, strong, metaSpan);
             btn.addEventListener("click", () => {
                 setCarouselIndex(slotIdx);
                 openInspection(entry);
@@ -1032,6 +769,10 @@ function initShowcase() {
     updateDots();
     updateCaption(flagshipEntries[activeCarousel]);
 
+    // Cover typography is drawn on canvas, so redraw once the cover webfonts have arrived
+    const coverFontsReady = ensureCoverFonts();
+    coverFontsReady.then(renderFallbackTriptych);
+
     // ---------- WebGL 3D Monograph Scene ----------
     if (!canvas || !webgl2Available()) {
         document.documentElement.classList.add("no-webgl");
@@ -1073,9 +814,20 @@ function initShowcase() {
     const envMap = buildStudioEnvironment(renderer, lowPower ? 256 : 512);
     const texLoader = new TextureLoader();
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const disposableTextures = [envMap];
+    let disposed = false;
+    const disposableTextures = new Set([envMap]);
     const disposableGeometries = [];
     const disposableMaterials = [];
+
+    function replaceTexture(owner, key, newTex) {
+        const prev = owner[key];
+        if (prev) {
+            prev.dispose();
+            disposableTextures.delete(prev);
+        }
+        owner[key] = newTex;
+        if (newTex) disposableTextures.add(newTex);
+    }
 
     // Shared geometries for Monographs
     const BOOK_W = 2.18;
@@ -1086,43 +838,49 @@ function initShowcase() {
     const emptyGeo = new BufferGeometry();
     const boardGeo = new BoxGeometry(BOOK_W, BOOK_H, COVER_T);
     const faceGeo = new PlaneGeometry(BOOK_W - 0.012, BOOK_H - 0.012);
-    const spineGeo = new BoxGeometry(0.056, BOOK_H + 0.004, BOOK_D + 0.004);
+    const spineGeo = new BoxGeometry(0.056, BOOK_H + 0.004, BOOK_D - 0.002);
     const blockGeo = new BoxGeometry(BOOK_W - 0.09, BOOK_H - 0.09, BOOK_D - COVER_T * 2 - 0.008);
     const leafGeo = new PlaneGeometry(BOOK_W - 0.11, BOOK_H - 0.11);
 
     disposableGeometries.push(emptyGeo, boardGeo, faceGeo, spineGeo, blockGeo, leafGeo);
 
-    // Shared page-edge & metal materials
-    const pageEdgeTex = texLoader.load(drawPageEdgeTexture(), () => requestRender());
+    // Shared page-edge & matte cloth board-edge materials
+    const pageEdgeTex = texLoader.load(drawPageEdgeTexture(), (tex) => {
+        if (disposed) {
+            tex.dispose();
+            return;
+        }
+        requestRender();
+    });
     pageEdgeTex.colorSpace = SRGBColorSpace;
     pageEdgeTex.minFilter = LinearMipmapLinearFilter;
     pageEdgeTex.magFilter = LinearFilter;
     pageEdgeTex.anisotropy = maxAniso;
-    disposableTextures.push(pageEdgeTex);
+    disposableTextures.add(pageEdgeTex);
 
     const pageBlockMat = new MeshPhysicalMaterial({
-        color: 0xd0d0d8,
+        color: 0xe4dfd2,
         map: pageEdgeTex,
-        roughness: 0.72,
-        metalness: 0.06,
+        roughness: 0.76,
+        metalness: 0.04,
         envMap,
         envMapIntensity: 0.55,
     });
     pageBlockMat.envMapRotation = envRotation;
 
     const boardEdgeMat = new MeshPhysicalMaterial({
-        color: 0x16161b,
-        metalness: 0.62,
-        roughness: 0.34,
+        color: 0x131317,
+        metalness: 0.0,
+        roughness: 0.86,
         envMap,
-        envMapIntensity: 0.9,
+        envMapIntensity: 0.85,
     });
     boardEdgeMat.envMapRotation = envRotation;
 
     const leafMat = new MeshPhysicalMaterial({
-        color: 0xd4d4dc,
-        roughness: 0.76,
-        metalness: 0.04,
+        color: 0xe9e4d8,
+        roughness: 0.8,
+        metalness: 0.03,
         envMap,
         envMapIntensity: 0.45,
         side: 2, // DoubleSide
@@ -1136,8 +894,13 @@ function initShowcase() {
         const root = new Mesh(emptyGeo);
         scene.add(root);
 
+        // Board edges and back cover take the volume's own binding colour
+        const boardMat = boardEdgeMat.clone();
+        boardMat.envMapRotation = envRotation;
+        disposableMaterials.push(boardMat);
+
         // Back cover board
-        const backBoard = new Mesh(boardGeo, boardEdgeMat);
+        const backBoard = new Mesh(boardGeo, boardMat);
         backBoard.position.set(0, 0, -BOOK_D / 2 + COVER_T / 2);
         root.add(backBoard);
 
@@ -1146,20 +909,28 @@ function initShowcase() {
         block.position.set(0.015, 0, -0.004);
         root.add(block);
 
-        // Spine with custom metallic printed canvas texture
+        // Spine with matte buckram cloth + silver foil PBR maps on outward -X face only
         const spineMat = new MeshPhysicalMaterial({
             color: 0xffffff,
-            metalness: 0.32,
-            roughness: 0.36,
-            clearcoat: 0.4,
-            clearcoatRoughness: 0.2,
+            roughness: 1.0,
+            metalness: 1.0,
+            bumpScale: 0.012,
+            emissive: 0xffffff,
+            emissiveIntensity: 0.3,
             envMap,
-            envMapIntensity: 0.85,
+            envMapIntensity: 1.3,
         });
         spineMat.envMapRotation = envRotation;
         disposableMaterials.push(spineMat);
 
-        const spineMesh = new Mesh(spineGeo, spineMat);
+        const spineMesh = new Mesh(spineGeo, [
+            boardMat,
+            spineMat,
+            boardMat,
+            boardMat,
+            boardMat,
+            boardMat,
+        ]);
         spineMesh.position.set(-BOOK_W / 2 + 0.028, 0, 0);
         root.add(spineMesh);
 
@@ -1181,20 +952,21 @@ function initShowcase() {
         coverPivot.position.set(-BOOK_W / 2 + 0.032, 0, BOOK_D / 2 - COVER_T / 2);
         root.add(coverPivot);
 
-        const frontBoard = new Mesh(boardGeo, boardEdgeMat);
+        const frontBoard = new Mesh(boardGeo, boardMat);
         frontBoard.position.set(BOOK_W / 2 - 0.032, 0, 0);
         coverPivot.add(frontBoard);
 
+        // Matte woven bookcloth + metallic foil + blind-deboss PBR front cover material
         const coverFaceMat = new MeshPhysicalMaterial({
-            color: 0x050507,
+            color: 0xffffff,
+            roughness: 1.0,
+            metalness: 1.0,
+            bumpScale: 0.013,
             emissive: 0xffffff,
-            emissiveIntensity: 0.98,
-            roughness: 0.42,
-            metalness: 0.06,
-            clearcoat: 0.38,
-            clearcoatRoughness: 0.26,
+            emissiveIntensity: 0.33,
+            clearcoat: 0.0,
             envMap,
-            envMapIntensity: 0.24,
+            envMapIntensity: 1.38,
         });
         coverFaceMat.envMapRotation = envRotation;
         disposableMaterials.push(coverFaceMat);
@@ -1217,10 +989,16 @@ function initShowcase() {
             coverFace,
             coverFaceMat,
             spineMat,
+            boardMat,
             leafPivots,
             hitTargets: [coverFace, frontBoard, spineMesh, backBoard],
+            artworkGen: 0,
             coverTex: null,
+            coverBumpTex: null,
+            coverRoughMetalTex: null,
             spineTex: null,
+            spineBumpTex: null,
+            spineRoughMetalTex: null,
             pos: new Vector3(0, -1.2, -2),
             targetPos: new Vector3(),
             rot: new Vector3(),
@@ -1239,41 +1017,107 @@ function initShowcase() {
         return monograph;
     }
 
+    function loadMonographMap(url, { srgb = false, onReady }) {
+        texLoader.load(url, (tex) => {
+            if (srgb) tex.colorSpace = SRGBColorSpace;
+            tex.minFilter = LinearMipmapLinearFilter;
+            tex.magFilter = LinearFilter;
+            tex.anisotropy = maxAniso;
+            onReady(tex);
+        });
+    }
+
     function applyMonographArtwork(monograph, entry) {
         monograph.entry = entry;
+        monograph.artworkGen += 1;
+        monograph.boardMat.color.set(getCoverSpec(entry).stock.board);
+        const gen = monograph.artworkGen;
+        const highRes = !lowPower;
 
-        const renderCover = (img) => {
-            const url = drawCoverCanvas(entry, img);
-            texLoader.load(url, (tex) => {
-                tex.colorSpace = SRGBColorSpace;
-                tex.anisotropy = maxAniso;
-                if (monograph.coverTex) monograph.coverTex.dispose();
-                monograph.coverTex = tex;
-                disposableTextures.push(tex);
+        const coverMaps = renderCoverMaps(entry, { highRes });
+        loadMonographMap(coverMaps.albedoUrl, {
+            srgb: true,
+            onReady(tex) {
+                if (disposed || gen !== monograph.artworkGen) {
+                    tex.dispose();
+                    return;
+                }
+                replaceTexture(monograph, "coverTex", tex);
+                monograph.coverFaceMat.map = tex;
                 monograph.coverFaceMat.emissiveMap = tex;
                 monograph.coverFaceMat.needsUpdate = true;
                 requestRender();
-            });
-        };
+            },
+        });
+        loadMonographMap(coverMaps.bumpUrl, {
+            srgb: false,
+            onReady(tex) {
+                if (disposed || gen !== monograph.artworkGen) {
+                    tex.dispose();
+                    return;
+                }
+                replaceTexture(monograph, "coverBumpTex", tex);
+                monograph.coverFaceMat.bumpMap = tex;
+                monograph.coverFaceMat.needsUpdate = true;
+                requestRender();
+            },
+        });
+        loadMonographMap(coverMaps.roughMetalUrl, {
+            srgb: false,
+            onReady(tex) {
+                if (disposed || gen !== monograph.artworkGen) {
+                    tex.dispose();
+                    return;
+                }
+                replaceTexture(monograph, "coverRoughMetalTex", tex);
+                monograph.coverFaceMat.roughnessMap = tex;
+                monograph.coverFaceMat.metalnessMap = tex;
+                monograph.coverFaceMat.needsUpdate = true;
+                requestRender();
+            },
+        });
 
-        // Initial fast cover + high-res redraw when icon finishes loading
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => renderCover(img);
-        img.onerror = () => renderCover(null);
-        img.src = entry.project.icon;
-        if (img.complete && img.naturalWidth > 0) renderCover(img);
-        else renderCover(null);
-
-        texLoader.load(drawSpineTexture(entry), (tex) => {
-            tex.colorSpace = SRGBColorSpace;
-            tex.anisotropy = maxAniso;
-            if (monograph.spineTex) monograph.spineTex.dispose();
-            monograph.spineTex = tex;
-            disposableTextures.push(tex);
-            monograph.spineMat.map = tex;
-            monograph.spineMat.needsUpdate = true;
-            requestRender();
+        const spineMaps = renderSpineMaps(entry, { highRes });
+        loadMonographMap(spineMaps.albedoUrl, {
+            srgb: true,
+            onReady(tex) {
+                if (disposed || gen !== monograph.artworkGen) {
+                    tex.dispose();
+                    return;
+                }
+                replaceTexture(monograph, "spineTex", tex);
+                monograph.spineMat.map = tex;
+                monograph.spineMat.emissiveMap = tex;
+                monograph.spineMat.needsUpdate = true;
+                requestRender();
+            },
+        });
+        loadMonographMap(spineMaps.bumpUrl, {
+            srgb: false,
+            onReady(tex) {
+                if (disposed || gen !== monograph.artworkGen) {
+                    tex.dispose();
+                    return;
+                }
+                replaceTexture(monograph, "spineBumpTex", tex);
+                monograph.spineMat.bumpMap = tex;
+                monograph.spineMat.needsUpdate = true;
+                requestRender();
+            },
+        });
+        loadMonographMap(spineMaps.roughMetalUrl, {
+            srgb: false,
+            onReady(tex) {
+                if (disposed || gen !== monograph.artworkGen) {
+                    tex.dispose();
+                    return;
+                }
+                replaceTexture(monograph, "spineRoughMetalTex", tex);
+                monograph.spineMat.roughnessMap = tex;
+                monograph.spineMat.metalnessMap = tex;
+                monograph.spineMat.needsUpdate = true;
+                requestRender();
+            },
         });
     }
 
@@ -1284,12 +1128,11 @@ function initShowcase() {
     customMonograph.visible = false;
 
     // Re-render covers cleanly once Cormorant Garamond & Jost fonts finish loading
-    if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-            monographs.forEach((m) => applyMonographArtwork(m, m.entry));
-            if (customMonograph.visible) applyMonographArtwork(customMonograph, customMonograph.entry);
-        });
-    }
+    coverFontsReady.then(() => {
+        if (disposed) return;
+        monographs.forEach((m) => applyMonographArtwork(m, m.entry));
+        if (customMonograph.visible) applyMonographArtwork(customMonograph, customMonograph.entry);
+    });
 
     // ---------- View, Layout & Interaction State ----------
     const view = { w: 1, h: 1, portrait: false, dpr: 1 };
@@ -1379,7 +1222,7 @@ function initShowcase() {
             if (Math.hypot(dx, dy) > 7) drag.moved = true;
 
             if (inspectedEntry) {
-                drag.targetOrbitYaw = clamp(dx * 0.0052, -0.68, 0.72);
+                drag.targetOrbitYaw = clamp(dx * 0.0056, -0.72, 1.35);
                 drag.targetOrbitPitch = clamp(dy * 0.0032, -0.28, 0.3);
             } else {
                 drag.carouselPull = clamp(dx / Math.max(240, view.w * 0.35), -0.9, 0.9);
@@ -1536,9 +1379,9 @@ function initShowcase() {
 
         const n = monographs.length;
         const inspectX = portrait ? 0 : -clamp(aspect * 1.02, 1.28, 1.92);
-        const inspectY = portrait ? 1.42 : -0.02;
-        const inspectZ = portrait ? 0.55 : 0.96;
-        const inspectScale = portrait ? 0.7 : clamp(aspect * 0.68, 0.84, 1.02);
+        const inspectY = portrait ? 1.56 : -0.02;
+        const inspectZ = portrait ? 0.52 : 0.96;
+        const inspectScale = portrait ? 0.65 : clamp(aspect * 0.68, 0.84, 1.02);
 
         monographs.forEach((m, idx) => {
             const offset = shortestOffset(idx, activeCarousel, n);
@@ -1578,7 +1421,7 @@ function initShowcase() {
 
             if (Math.abs(offset) <= 1) {
                 m.visible = true;
-                const spreadX = portrait ? 1.72 : clamp(aspect * 1.28, 1.88, 2.24);
+                const spreadX = portrait ? 1.72 : clamp(aspect * 1.4, 1.96, 2.4);
                 const x = shifted * spreadX;
                 const absS = Math.abs(shifted);
                 const baseY = (portrait ? -0.44 : -0.66) - absS * (portrait ? 0.16 : 0.22);
@@ -1658,7 +1501,10 @@ function initShowcase() {
             pivot.rotation.y = -openAngle * frac * 0.88;
         });
 
-        m.coverFaceMat.emissiveIntensity = m.light;
+        m.coverFaceMat.emissiveIntensity = 0.33 * m.light;
+        m.coverFaceMat.envMapIntensity = 1.38 * (0.52 + 0.48 * m.light);
+        m.spineMat.emissiveIntensity = 0.3 * m.light;
+        m.spineMat.envMapIntensity = 1.3 * (0.52 + 0.48 * m.light);
     }
 
     function step(now) {
@@ -1695,7 +1541,6 @@ function initShowcase() {
         frameCount += 1;
     }
 
-    let disposed = false;
     let loopRafId = 0;
     let renderRafId = 0;
     let loopGen = 0;
@@ -1797,6 +1642,7 @@ function initShowcase() {
         disposableGeometries.forEach((g) => g.dispose());
         disposableMaterials.forEach((m) => m.dispose());
         disposableTextures.forEach((t) => t.dispose());
+        disposableTextures.clear();
         renderer.dispose();
     }
     window.addEventListener("pagehide", (event) => {
