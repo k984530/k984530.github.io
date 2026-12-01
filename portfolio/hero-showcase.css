@@ -1066,40 +1066,21 @@ body.is-inspecting .site-header .contact-mail {
 .fallback-monograph {
     position: relative;
     width: min(260px, 28vw);
-    aspect-ratio: 0.71;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 18px 18px 26px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 4px;
-    background: linear-gradient(155deg, var(--monograph-top, #1D1D22) 0%, var(--monograph-mid, #121216) 52%, var(--monograph-deep, #09090C) 100%);
-    color: var(--white);
-    text-align: center;
+    aspect-ratio: 0.711;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: #121212;
     cursor: pointer;
     overflow: hidden;
     box-shadow: 0 28px 60px rgba(0, 0, 0, 0.74);
-    transition: transform 0.35s ease, border-color 0.35s ease;
+    transition: transform 0.35s ease;
 }
 
-.fallback-monograph::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 13px;
-    width: 3px;
-    background: linear-gradient(90deg, rgba(0, 0, 0, 0.72), rgba(255, 255, 255, 0.12));
-    pointer-events: none;
-}
-
-.fallback-monograph::after {
-    content: "";
-    position: absolute;
-    inset: 10px 10px 10px 20px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    pointer-events: none;
+.fallback-monograph-art {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 .fallback-monograph:nth-child(1) {
@@ -1116,83 +1097,12 @@ body.is-inspecting .site-header .contact-mail {
 }
 
 .fallback-monograph:hover {
-    border-color: rgba(255, 255, 255, 0.62);
     transform: translateY(-18px) scale(1.06);
 }
 
-.fallback-monograph-head {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-}
-
-.fallback-monograph-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--red);
-}
-
-.fallback-monograph-kicker {
-    font-size: 0.56rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.54);
-}
-
-.fallback-monograph-titles {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    max-width: 100%;
-}
-
-.fallback-monograph strong {
-    font-family: var(--serif);
-    font-size: 1.55rem;
-    font-weight: 400;
-    line-height: 1.05;
-    color: #F3F2EE;
-}
-
-.fallback-monograph-sub {
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 0.72rem;
-    letter-spacing: 0.02em;
-    color: rgba(255, 255, 255, 0.58);
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.fallback-monograph-plate {
-    display: grid;
-    place-items: center;
-    width: 118px;
-    height: 118px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(0, 0, 0, 0.28);
-    box-shadow: inset 1px 1px 6px rgba(0, 0, 0, 0.58);
-}
-
-.fallback-emblem-svg {
-    width: 96px;
-    height: 96px;
-    display: block;
-}
-
-.fallback-monograph-meta {
-    width: 100%;
-    padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    font-size: 0.56rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.52);
+.fallback-monograph:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 4px;
 }
 
 /* ---------- Below-the-fold Story Entry Sentinel ---------- */
@@ -1364,34 +1274,6 @@ body.is-inspecting .site-header .contact-mail {
 
     .fallback-monograph {
         width: 140px;
-        padding: 12px 10px 12px 16px;
-    }
-
-    .fallback-monograph::before {
-        left: 7px;
-        width: 2px;
-    }
-
-    .fallback-monograph::after {
-        inset: 6px 6px 6px 12px;
-    }
-
-    .fallback-monograph-plate {
-        width: 70px;
-        height: 70px;
-    }
-
-    .fallback-emblem-svg {
-        width: 58px;
-        height: 58px;
-    }
-
-    .fallback-monograph-sub {
-        display: none;
-    }
-
-    .fallback-monograph strong {
-        font-size: 1.05rem;
     }
 }
 

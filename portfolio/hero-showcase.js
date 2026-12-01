@@ -25,11 +25,12 @@ import {
     WebGLRenderer,
 } from "./lib/three-0.186.1.min.js?v=20261122k";
 import {
-    createFallbackEmblemSvg,
+    ensureCoverFonts,
     getCoverSpec,
     renderCoverMaps,
+    renderCoverPreview,
     renderSpineMaps,
-} from "./monograph-cover.js?v=20261130a";
+} from "./monograph-cover.js?v=20261201a";
 
 const W = window.WON;
 const heroEl = document.getElementById("hero");
@@ -243,12 +244,12 @@ function drawPageEdgeTexture() {
     c.width = 128;
     c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#C6C4BE";
+    ctx.fillStyle = "#E6E0D2";
     ctx.fillRect(0, 0, 128, 512);
 
     // Fine vertical sheet striations (stacked archival ivory-silver folios)
     for (let x = 0; x < 128; x += 4) {
-        ctx.fillStyle = x % 8 === 0 ? "rgba(18, 18, 22, 0.42)" : "rgba(255, 255, 255, 0.24)";
+        ctx.fillStyle = x % 8 === 0 ? "rgba(40, 34, 26, 0.2)" : "rgba(255, 255, 255, 0.22)";
         ctx.fillRect(x, 0, 2, 512);
     }
     return c.toDataURL("image/png");
@@ -354,7 +355,7 @@ function initShowcase() {
     }
 
     // Build WebGL fallback triptych synced with activeCarousel (shown when .no-webgl is active)
-    // Uses collector's edition monochrome hairline emblems — never colored mobile app icons
+    // Each card is the same generated cover artwork as the 3D volume — never a store app icon
     function renderFallbackTriptych() {
         if (!fallbackWrap || !flagshipEntries.length) return;
         fallbackWrap.textContent = "";
@@ -363,44 +364,17 @@ function initShowcase() {
             const slotIdx = ((activeCarousel + offset) % n + n) % n;
             const entry = flagshipEntries[slotIdx];
             if (!entry) return;
-            const spec = getCoverSpec(entry);
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "fallback-monograph";
-            btn.style.setProperty("--monograph-top", spec.stock.top);
-            btn.style.setProperty("--monograph-mid", spec.stock.mid);
-            btn.style.setProperty("--monograph-deep", spec.stock.deep);
+            btn.setAttribute("aria-label", `Inspect ${entry.project.title} — Edition ${entry.edition}, ${entry.subtitle}`);
             if (offset === 0) btn.setAttribute("aria-current", "true");
 
-            const head = document.createElement("div");
-            head.className = "fallback-monograph-head";
-            const dot = document.createElement("span");
-            dot.className = "fallback-monograph-dot";
-            dot.setAttribute("aria-hidden", "true");
-            const editionSpan = document.createElement("span");
-            editionSpan.className = "fallback-monograph-kicker";
-            editionSpan.textContent = `Edition ${entry.edition} · Vol. ${spec.volumeNo}`;
-            head.append(dot, editionSpan);
+            const art = renderCoverPreview(entry);
+            art.className = "fallback-monograph-art";
+            art.setAttribute("aria-hidden", "true");
+            btn.appendChild(art);
 
-            const titleWrap = document.createElement("div");
-            titleWrap.className = "fallback-monograph-titles";
-            const strong = document.createElement("strong");
-            strong.textContent = entry.project.title;
-            if (hasKorean(entry.project.title)) strong.lang = "ko";
-            const subSpan = document.createElement("span");
-            subSpan.className = "fallback-monograph-sub";
-            subSpan.textContent = entry.subtitle;
-            titleWrap.append(strong, subSpan);
-
-            const emblemPlate = document.createElement("div");
-            emblemPlate.className = "fallback-monograph-plate";
-            emblemPlate.appendChild(createFallbackEmblemSvg(entry));
-
-            const metaSpan = document.createElement("span");
-            metaSpan.className = "fallback-monograph-meta";
-            metaSpan.textContent = `${formatDate(entry.project.date)} · ${entry.project.genre || "App"}`;
-
-            btn.append(head, titleWrap, emblemPlate, metaSpan);
             btn.addEventListener("click", () => {
                 setCarouselIndex(slotIdx);
                 openInspection(entry);
@@ -795,6 +769,10 @@ function initShowcase() {
     updateDots();
     updateCaption(flagshipEntries[activeCarousel]);
 
+    // Cover typography is drawn on canvas, so redraw once the cover webfonts have arrived
+    const coverFontsReady = ensureCoverFonts();
+    coverFontsReady.then(renderFallbackTriptych);
+
     // ---------- WebGL 3D Monograph Scene ----------
     if (!canvas || !webgl2Available()) {
         document.documentElement.classList.add("no-webgl");
@@ -860,7 +838,7 @@ function initShowcase() {
     const emptyGeo = new BufferGeometry();
     const boardGeo = new BoxGeometry(BOOK_W, BOOK_H, COVER_T);
     const faceGeo = new PlaneGeometry(BOOK_W - 0.012, BOOK_H - 0.012);
-    const spineGeo = new BoxGeometry(0.056, BOOK_H + 0.004, BOOK_D + 0.004);
+    const spineGeo = new BoxGeometry(0.056, BOOK_H + 0.004, BOOK_D - 0.002);
     const blockGeo = new BoxGeometry(BOOK_W - 0.09, BOOK_H - 0.09, BOOK_D - COVER_T * 2 - 0.008);
     const leafGeo = new PlaneGeometry(BOOK_W - 0.11, BOOK_H - 0.11);
 
@@ -881,7 +859,7 @@ function initShowcase() {
     disposableTextures.add(pageEdgeTex);
 
     const pageBlockMat = new MeshPhysicalMaterial({
-        color: 0xd0d0d8,
+        color: 0xe4dfd2,
         map: pageEdgeTex,
         roughness: 0.76,
         metalness: 0.04,
@@ -892,15 +870,15 @@ function initShowcase() {
 
     const boardEdgeMat = new MeshPhysicalMaterial({
         color: 0x131317,
-        metalness: 0.14,
-        roughness: 0.78,
+        metalness: 0.0,
+        roughness: 0.86,
         envMap,
         envMapIntensity: 0.85,
     });
     boardEdgeMat.envMapRotation = envRotation;
 
     const leafMat = new MeshPhysicalMaterial({
-        color: 0xd4d2cc,
+        color: 0xe9e4d8,
         roughness: 0.8,
         metalness: 0.03,
         envMap,
@@ -916,8 +894,13 @@ function initShowcase() {
         const root = new Mesh(emptyGeo);
         scene.add(root);
 
+        // Board edges and back cover take the volume's own binding colour
+        const boardMat = boardEdgeMat.clone();
+        boardMat.envMapRotation = envRotation;
+        disposableMaterials.push(boardMat);
+
         // Back cover board
-        const backBoard = new Mesh(boardGeo, boardEdgeMat);
+        const backBoard = new Mesh(boardGeo, boardMat);
         backBoard.position.set(0, 0, -BOOK_D / 2 + COVER_T / 2);
         root.add(backBoard);
 
@@ -933,7 +916,7 @@ function initShowcase() {
             metalness: 1.0,
             bumpScale: 0.012,
             emissive: 0xffffff,
-            emissiveIntensity: 0.36,
+            emissiveIntensity: 0.3,
             envMap,
             envMapIntensity: 1.3,
         });
@@ -941,12 +924,12 @@ function initShowcase() {
         disposableMaterials.push(spineMat);
 
         const spineMesh = new Mesh(spineGeo, [
-            boardEdgeMat,
+            boardMat,
             spineMat,
-            boardEdgeMat,
-            boardEdgeMat,
-            boardEdgeMat,
-            boardEdgeMat,
+            boardMat,
+            boardMat,
+            boardMat,
+            boardMat,
         ]);
         spineMesh.position.set(-BOOK_W / 2 + 0.028, 0, 0);
         root.add(spineMesh);
@@ -969,7 +952,7 @@ function initShowcase() {
         coverPivot.position.set(-BOOK_W / 2 + 0.032, 0, BOOK_D / 2 - COVER_T / 2);
         root.add(coverPivot);
 
-        const frontBoard = new Mesh(boardGeo, boardEdgeMat);
+        const frontBoard = new Mesh(boardGeo, boardMat);
         frontBoard.position.set(BOOK_W / 2 - 0.032, 0, 0);
         coverPivot.add(frontBoard);
 
@@ -980,7 +963,7 @@ function initShowcase() {
             metalness: 1.0,
             bumpScale: 0.013,
             emissive: 0xffffff,
-            emissiveIntensity: 0.42,
+            emissiveIntensity: 0.33,
             clearcoat: 0.0,
             envMap,
             envMapIntensity: 1.38,
@@ -1006,6 +989,7 @@ function initShowcase() {
             coverFace,
             coverFaceMat,
             spineMat,
+            boardMat,
             leafPivots,
             hitTargets: [coverFace, frontBoard, spineMesh, backBoard],
             artworkGen: 0,
@@ -1046,6 +1030,7 @@ function initShowcase() {
     function applyMonographArtwork(monograph, entry) {
         monograph.entry = entry;
         monograph.artworkGen += 1;
+        monograph.boardMat.color.set(getCoverSpec(entry).stock.board);
         const gen = monograph.artworkGen;
         const highRes = !lowPower;
 
@@ -1143,13 +1128,11 @@ function initShowcase() {
     customMonograph.visible = false;
 
     // Re-render covers cleanly once Cormorant Garamond & Jost fonts finish loading
-    if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-            if (disposed) return;
-            monographs.forEach((m) => applyMonographArtwork(m, m.entry));
-            if (customMonograph.visible) applyMonographArtwork(customMonograph, customMonograph.entry);
-        });
-    }
+    coverFontsReady.then(() => {
+        if (disposed) return;
+        monographs.forEach((m) => applyMonographArtwork(m, m.entry));
+        if (customMonograph.visible) applyMonographArtwork(customMonograph, customMonograph.entry);
+    });
 
     // ---------- View, Layout & Interaction State ----------
     const view = { w: 1, h: 1, portrait: false, dpr: 1 };
@@ -1438,7 +1421,7 @@ function initShowcase() {
 
             if (Math.abs(offset) <= 1) {
                 m.visible = true;
-                const spreadX = portrait ? 1.72 : clamp(aspect * 1.28, 1.88, 2.24);
+                const spreadX = portrait ? 1.72 : clamp(aspect * 1.4, 1.96, 2.4);
                 const x = shifted * spreadX;
                 const absS = Math.abs(shifted);
                 const baseY = (portrait ? -0.44 : -0.66) - absS * (portrait ? 0.16 : 0.22);
@@ -1518,9 +1501,9 @@ function initShowcase() {
             pivot.rotation.y = -openAngle * frac * 0.88;
         });
 
-        m.coverFaceMat.emissiveIntensity = 0.42 * m.light;
+        m.coverFaceMat.emissiveIntensity = 0.33 * m.light;
         m.coverFaceMat.envMapIntensity = 1.38 * (0.52 + 0.48 * m.light);
-        m.spineMat.emissiveIntensity = 0.36 * m.light;
+        m.spineMat.emissiveIntensity = 0.3 * m.light;
         m.spineMat.envMapIntensity = 1.3 * (0.52 + 0.48 * m.light);
     }
 

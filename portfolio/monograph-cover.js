@@ -1,165 +1,129 @@
-// won-space.com Collector's Edition Monograph Cover & Spine Generator
-// Renders synchronized PBR texture maps (albedo, bump, packed roughness+metalness)
-// in a Taschen / Penguin Black Classics / Criterion Collection editorial aesthetic:
-// matte woven buckram bookcloth, blind-debossed plates, silver-platinum hairline foil,
-// and a single restrained won-space crimson registration dot.
+// won-space.com Studio Anthology — Monograph Cover & Spine Generator
+// Every volume is art-directed as a different published art book: full-bleed type posters,
+// obi-banded cloth, colour-field compositions, clothbound foil patterns, tipped-in riso plates,
+// quarter bindings and blind-stamped numerals. Each cover renders synchronized PBR maps
+// (albedo, bump, packed roughness+metalness) so cloth, paper, ink and foil catch light differently.
+// Store app icons never appear here — they live in the inspect panel and the archive drawer.
 
-const BASE_W = 768;
-const BASE_H = 1080;
-const HINGE_X = 48;
-const OPTICAL_CX = BASE_W / 2 + 12; // Optically centered to the right of the French hinge groove
+const BW = 768;
+const BH = 1080;
+const HINGE = 48;
+const L = 86;
+const R = 724;
+const CW = R - L;
+const CX = (L + R) / 2;
 
-const CRIMSON = "#E52834";
+const SPINE_W = 160;
+const SPINE_H = 1536;
 
-// 8 subtle collector dark mineral bookcloth stocks (zero gold, zero neon, zero blue cast)
-const MINERAL_STOCKS = {
-    obsidianPlum: {
-        name: "obsidianPlum",
-        top: "#1E1C21",
-        mid: "#131215",
-        deep: "#09080A",
-        plate: "#0D0C0F",
-        spineMid: "#18161B",
-        foilLight: "#F5F4F0",
-        foilMid: "#D8DCE2",
-        foilDim: "rgba(222, 224, 230, 0.46)",
-        hairline: "rgba(222, 224, 230, 0.14)",
-    },
-    warmGraphite: {
-        name: "warmGraphite",
-        top: "#24211E",
-        mid: "#161412",
-        deep: "#0B0A09",
-        plate: "#0F0E0C",
-        spineMid: "#1C1A17",
-        foilLight: "#F4F0E9",
-        foilMid: "#DBD7CE",
-        foilDim: "rgba(226, 221, 212, 0.46)",
-        hairline: "rgba(226, 221, 212, 0.14)",
-    },
-    mineralSlate: {
-        name: "mineralSlate",
-        top: "#1C2123",
-        mid: "#111517",
-        deep: "#080A0B",
-        plate: "#0C0F11",
-        spineMid: "#161B1D",
-        foilLight: "#EEF1F3",
-        foilMid: "#D2D7DC",
-        foilDim: "rgba(214, 220, 224, 0.46)",
-        hairline: "rgba(214, 220, 224, 0.14)",
-    },
-    midnightBasalt: {
-        name: "midnightBasalt",
-        top: "#1C1E23",
-        mid: "#111316",
-        deep: "#08090B",
-        plate: "#0C0D10",
-        spineMid: "#16181D",
-        foilLight: "#EFF0F4",
-        foilMid: "#D4D7DF",
-        foilDim: "rgba(216, 219, 228, 0.46)",
-        hairline: "rgba(216, 219, 228, 0.14)",
-    },
-    smokedPeat: {
-        name: "smokedPeat",
-        top: "#23201B",
-        mid: "#151410",
-        deep: "#0A0A08",
-        plate: "#0F0E0B",
-        spineMid: "#1B1914",
-        foilLight: "#F3EFE7",
-        foilMid: "#DAD5CA",
-        foilDim: "rgba(224, 218, 208, 0.46)",
-        hairline: "rgba(224, 218, 208, 0.14)",
-    },
-    carbonViolet: {
-        name: "carbonViolet",
-        top: "#1F1D22",
-        mid: "#131216",
-        deep: "#09080B",
-        plate: "#0E0D11",
-        spineMid: "#18171C",
-        foilLight: "#F2F1F5",
-        foilMid: "#D7D6DE",
-        foilDim: "rgba(220, 218, 228, 0.46)",
-        hairline: "rgba(220, 218, 228, 0.14)",
-    },
-    deepPewter: {
-        name: "deepPewter",
-        top: "#1E2221",
-        mid: "#131615",
-        deep: "#090B0A",
-        plate: "#0D100F",
-        spineMid: "#171B1A",
-        foilLight: "#F0F2F1",
-        foilMid: "#D4D9D7",
-        foilDim: "rgba(216, 222, 220, 0.46)",
-        hairline: "rgba(216, 222, 220, 0.14)",
-    },
-    archivalCarbon: {
-        name: "archivalCarbon",
-        top: "#212124",
-        mid: "#141417",
-        deep: "#0A0A0C",
-        plate: "#0E0E10",
-        spineMid: "#19191C",
-        foilLight: "#F2F2F3",
-        foilMid: "#D8D8DC",
-        foilDim: "rgba(220, 220, 226, 0.46)",
-        hairline: "rgba(220, 220, 226, 0.14)",
-    },
+const INK = "#151514";
+const BONE = "#E9E4D8";
+const CHALK = "#F3F0E9";
+const RED = "#D9202C";
+const SILVER = "#D9DCE0";
+
+// Bookbinding colourways. cloth = board covering, fg = type, a/b = secondary inks, band = paper onlay.
+const STOCKS = {
+    oxblood: { cloth: "#5B161D", fg: BONE, a: BONE, b: "#C9A29C", band: BONE, spot: "#E8343F" },
+    wine: { cloth: "#3C1220", fg: BONE, a: "#C9A29C", b: "#7A2B3A", band: BONE, spot: "#E8343F" },
+    forest: { cloth: "#1E3A2F", fg: BONE, a: "#93A08D", b: BONE, band: BONE, spot: RED },
+    pine: { cloth: "#22302B", fg: BONE, a: "#93A08D", b: "#3F574C", band: BONE, spot: RED },
+    olive: { cloth: "#4B4B30", fg: BONE, a: BONE, b: "#2A2B1B", band: CHALK, spot: RED },
+    moss: { cloth: "#34402F", fg: BONE, a: "#93A08D", b: BONE, band: "#CDC6B8", spot: RED },
+    plum: { cloth: "#2F2036", fg: BONE, a: SILVER, b: "#6E4B5E", band: BONE, spot: "#E8343F" },
+    mauve: { cloth: "#6E4B5E", fg: BONE, a: BONE, b: "#2F2036", band: CHALK, spot: "#E8343F" },
+    charcoal: { cloth: "#2A2A2C", fg: BONE, a: BONE, b: "#3B3B3E", band: BONE, spot: RED },
+    ink: { cloth: "#131313", fg: BONE, a: BONE, b: "#2C2C2E", band: BONE, spot: RED },
+    clay: { cloth: "#8F4C47", fg: BONE, a: BONE, b: "#5B161D", band: CHALK, spot: INK },
+    red: { cloth: "#C81F2A", fg: INK, a: INK, b: BONE, band: BONE, spot: BONE },
+    stone: { cloth: "#8B8882", fg: INK, a: INK, b: BONE, band: BONE, spot: RED },
+    sage: { cloth: "#93A08D", fg: INK, a: "#1E3A2F", b: BONE, band: BONE, spot: RED },
+    rose: { cloth: "#C9A29C", fg: INK, a: "#5B161D", b: BONE, band: CHALK, spot: RED },
+    oat: { cloth: "#CDC6B8", fg: INK, a: "#2A2A2C", b: "#5B161D", c: "#4B4B30", band: CHALK, spot: RED },
+    bone: { cloth: BONE, fg: INK, a: INK, b: "#5B161D", c: "#1E3A2F", band: CHALK, spot: RED },
+    chalk: { cloth: CHALK, fg: INK, a: INK, b: "#8B8882", c: "#5B161D", band: BONE, spot: RED },
 };
 
-const STOCK_LIST = Object.values(MINERAL_STOCKS);
-
-const PROJECT_OVERRIDES = {
-    AnyPick: { archetype: "resonance_vessel", stock: "warmGraphite", plate: "arch" },
-    Kova: { archetype: "optical_aperture", stock: "obsidianPlum", plate: "rect" },
-    MobileCode: { archetype: "isometric_terminal", stock: "mineralSlate", plate: "blueprint" },
-    StarDiary: { archetype: "celestial_astrolabe", stock: "midnightBasalt", plate: "medallion" },
-    CatsThoughts: { archetype: "architectural_tower", stock: "smokedPeat", plate: "monolith" },
-    Starlight: { archetype: "tactical_bastion", stock: "carbonViolet", plate: "octagonal" },
-    Wealtha: { archetype: "precision_waveform", stock: "deepPewter", plate: "blueprint" },
-    ChartingSkill: { archetype: "precision_waveform", stock: "mineralSlate", plate: "blueprint" },
-    CryptoSkills: { archetype: "precision_waveform", stock: "archivalCarbon", plate: "rect" },
-    CryptoAI: { archetype: "precision_waveform", stock: "midnightBasalt", plate: "blueprint" },
-    CryptoInsight: { archetype: "precision_waveform", stock: "deepPewter", plate: "rect" },
-    AppHub: { archetype: "isometric_terminal", stock: "deepPewter", plate: "blueprint" },
-    GhostLens: { archetype: "optical_aperture", stock: "archivalCarbon", plate: "rect" },
-    Lookey: { archetype: "optical_aperture", stock: "warmGraphite", plate: "arch" },
-    PianoShower: { archetype: "harmonic_bars", stock: "obsidianPlum", plate: "monolith" },
-    SweetSleep: { archetype: "celestial_astrolabe", stock: "midnightBasalt", plate: "arch" },
-    FaceMatch: { archetype: "celestial_astrolabe", stock: "obsidianPlum", plate: "medallion" },
-    Selah: { archetype: "celestial_astrolabe", stock: "warmGraphite", plate: "arch" },
-    SecretMinds: { archetype: "celestial_astrolabe", stock: "carbonViolet", plate: "medallion" },
-    Growvi: { archetype: "architectural_tower", stock: "smokedPeat", plate: "arch" },
-    CatsDiary: { archetype: "architectural_tower", stock: "warmGraphite", plate: "monolith" },
-    DogsThoughts: { archetype: "architectural_tower", stock: "deepPewter", plate: "monolith" },
-    MODEE: { archetype: "editorial_drape", stock: "obsidianPlum", plate: "arch" },
-    Anythoughts: { archetype: "editorial_drape", stock: "carbonViolet", plate: "rect" },
-    MyIdol: { archetype: "editorial_drape", stock: "obsidianPlum", plate: "arch" },
-    TheArtOfSeduction: { archetype: "editorial_drape", stock: "warmGraphite", plate: "arch" },
-    GeniePlanner: { archetype: "nodal_blueprint", stock: "deepPewter", plate: "blueprint" },
-    VibePlanning: { archetype: "nodal_blueprint", stock: "mineralSlate", plate: "blueprint" },
-    MindMapAI: { archetype: "nodal_blueprint", stock: "midnightBasalt", plate: "rect" },
-    LifeGame: { archetype: "nodal_blueprint", stock: "archivalCarbon", plate: "octagonal" },
-    StatUP: { archetype: "nodal_blueprint", stock: "deepPewter", plate: "blueprint" },
+// Hand-curated art direction for all 43 volumes (keyed by apps.json `name`).
+const EDITIONS = {
+    AnyPick: { arch: "field", comp: "duet", stock: "oxblood", type: "serif" },
+    LoveExpert: { arch: "poster", stock: "clay", shape: "disc" },
+    RizzChat: { arch: "split", comp: "v", stock: "wine", type: "serif" },
+    FaceMatch: { arch: "field", comp: "halo", stock: "ink", type: "serif" },
+    MODEE: { arch: "poster", stock: "chalk", shape: "bar", wrap: "paper" },
+    Anythoughts: { arch: "field", comp: "quarters", stock: "bone", type: "grot", wrap: "paper" },
+    CatsThoughts: { arch: "field", comp: "tower", stock: "oat", type: "grot" },
+    DogsThoughts: { arch: "obi", motif: "waves", stock: "moss", type: "serif" },
+    GeniePlanner: { arch: "obi", motif: "grid", stock: "stone", type: "grot" },
+    Lookey: { arch: "field", comp: "rings", stock: "charcoal", type: "grot" },
+    BlahChats: { arch: "pattern", motif: "circle", stock: "sage", foil: "ink" },
+    Selah: { arch: "numeral", stock: "chalk", type: "serif", wrap: "paper" },
+    AppHub: { arch: "split", comp: "h", stock: "charcoal", type: "grot" },
+    Growvi: { arch: "field", comp: "sun", stock: "sage", type: "serif" },
+    Wealtha: { arch: "pattern", motif: "chevron", stock: "forest", foil: "silver" },
+    ChartingSkill: { arch: "field", comp: "stairs", stock: "ink", type: "grot" },
+    CryptoSkills: { arch: "numeral", stock: "olive", type: "grot" },
+    MobileCode: { arch: "obi", motif: "bars", stock: "pine", type: "mono" },
+    TheArtOfSeduction: { arch: "poster", stock: "red", shape: "none" },
+    VibePlanning: { arch: "split", comp: "v", stock: "stone", type: "grot" },
+    FriendAI: { arch: "field", comp: "duet", stock: "mauve", type: "serif" },
+    CryptoAI: { arch: "pattern", motif: "diamond", stock: "charcoal", foil: "silver" },
+    HeartAI: { arch: "plate", scene: "discs", stock: "wine" },
+    SweetSleep: { arch: "plate", scene: "moon", stock: "mauve" },
+    MindMapAI: { arch: "obi", motif: "dots", stock: "oxblood", type: "grot" },
+    SecretMinds: { arch: "numeral", stock: "ink", type: "serif" },
+    CatsDiary: { arch: "pattern", motif: "triangle", stock: "clay", foil: "bone" },
+    StatUP: { arch: "poster", stock: "ink", shape: "bar" },
+    GhostLens: { arch: "plate", scene: "discs", stock: "stone" },
+    CryptoInsight: { arch: "split", comp: "h", stock: "forest", type: "serif" },
+    StarDiary: { arch: "pattern", motif: "star", stock: "plum", foil: "silver" },
+    Kova: { arch: "poster", stock: "bone", shape: "disc", wrap: "paper" },
+    LifeGame: { arch: "field", comp: "quarters", stock: "pine", type: "grot" },
+    RagePal: { arch: "poster", stock: "oxblood", shape: "half" },
+    MyIdol: { arch: "split", comp: "v", stock: "rose", type: "serif" },
+    Starlight: { arch: "field", comp: "star", stock: "charcoal", type: "anton" },
+    LastFlame: { arch: "field", comp: "peaks", stock: "wine", type: "serif" },
+    SquadRush: { arch: "poster", stock: "olive", shape: "bar" },
+    PianoShower: { arch: "pattern", motif: "keys", stock: "bone", foil: "ink", wrap: "paper" },
+    SummonDefense: { arch: "field", comp: "stairs", stock: "forest", type: "grot" },
+    AuctionDefense: { arch: "numeral", stock: "clay", type: "grot" },
+    Muryang: { arch: "poster", stock: "plum", shape: "disc" },
+    NorthernDuke: { arch: "pattern", motif: "scallop", stock: "wine", foil: "silver" },
 };
 
-const GENRE_ARCHETYPE = {
-    "Photo & Video": "optical_aperture",
-    "Developer Tools": "isometric_terminal",
-    Finance: "precision_waveform",
-    Productivity: "nodal_blueprint",
-    Games: "tactical_bastion",
-    "Health & Fitness": "celestial_astrolabe",
-    "Social Networking": "resonance_vessel",
-    Entertainment: "editorial_drape",
-    Lifestyle: "resonance_vessel",
-};
+const FALLBACK_ROTATION = [
+    { arch: "field", comp: "sun", stock: "forest", type: "serif" },
+    { arch: "obi", motif: "dots", stock: "charcoal", type: "grot" },
+    { arch: "numeral", stock: "oxblood", type: "serif" },
+    { arch: "pattern", motif: "diamond", stock: "olive", foil: "bone" },
+    { arch: "plate", scene: "sun", stock: "moss" },
+    { arch: "split", comp: "h", stock: "plum", type: "serif" },
+];
 
-const PLATE_STYLES = ["rect", "arch", "blueprint", "medallion", "monolith", "octagonal"];
+const F_SERIF = '"Cormorant Garamond", Georgia, serif';
+const F_GROT = '"Jost", "IBM Plex Sans KR", sans-serif';
+const F_POSTER = '"Anton", "IBM Plex Sans KR", "Jost", sans-serif';
+const F_MONO = '"IBM Plex Mono", "IBM Plex Sans KR", monospace';
+const F_KO = '"IBM Plex Sans KR", "Jost", sans-serif';
+
+// Canvas text does not trigger webfont downloads on its own, so the showcase awaits these first.
+export function ensureCoverFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    const latin = "AaKkOoVv0129·—№";
+    const specs = [
+        ['400 40px "Anton"', latin],
+        ['500 40px "Cormorant Garamond"', latin],
+        ['italic 400 40px "Cormorant Garamond"', latin],
+        ['400 40px "Cormorant Garamond"', latin],
+        ['500 40px "Jost"', latin],
+        ['600 40px "Jost"', latin],
+        ['500 40px "IBM Plex Mono"', latin],
+        ['700 40px "IBM Plex Sans KR"', "무량대수"],
+    ];
+    const settle = Promise.all(specs.map(([font, text]) => document.fonts.load(font, text).catch(() => null)));
+    const timeout = new Promise((resolve) => { setTimeout(resolve, 4000); });
+    return Promise.race([settle, timeout]);
+}
 
 function hashString(str) {
     let h = 2166136261 >>> 0;
@@ -185,6 +149,23 @@ function hasKorean(str) {
     return /[가-힣]/.test(str || "");
 }
 
+function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixHex(hexA, hexB, t) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function luminance(hex) {
+    const [r, g, b] = hexToRgb(hex);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
 function formatDate(iso) {
     return (iso || "").replace(/-/g, ".");
 }
@@ -198,1664 +179,1112 @@ function platformLabel(project) {
 
 export function getCoverSpec(entry) {
     const p = entry.project;
-    const seed = hashString(`${p.name}:${entry.catalogIndex}:${p.genre || ""}`);
-    const rand = mulberry32(seed);
-    const override = PROJECT_OVERRIDES[p.name] || null;
-    const archetype = override?.archetype || GENRE_ARCHETYPE[p.genre] || "resonance_vessel";
-    const stock = override?.stock
-        ? MINERAL_STOCKS[override.stock]
-        : STOCK_LIST[(entry.catalogIndex + (seed % 5)) % STOCK_LIST.length];
-    const plate = override?.plate || PLATE_STYLES[seed % PLATE_STYLES.length];
-    const volumeNo = String(entry.catalogIndex + 1).padStart(2, "0");
-
+    const seed = hashString(`${p.name}:${entry.catalogIndex}`);
+    const art = EDITIONS[p.name] || FALLBACK_ROTATION[entry.catalogIndex % FALLBACK_ROTATION.length];
+    const base = STOCKS[art.stock] || STOCKS.charcoal;
+    const light = luminance(base.cloth) > 0.42;
+    const stock = {
+        ...base,
+        name: art.stock,
+        light,
+        dim: mixHex(base.fg, base.cloth, 0.38),
+        board: mixHex(base.cloth, "#000000", light ? 0.16 : 0.3),
+    };
+    const title = p.title || p.name;
+    const roman = /^[IVX]+$/.test(entry.edition || "");
     return {
         seed,
-        archetype,
+        art,
+        archetype: art.arch,
         stock,
-        plate,
-        volumeNo,
-        variant: seed % 4,
-        angleOffset: (rand() - 0.5) * 0.48,
-        facetCount: [6, 8, 10, 12][seed % 4],
-        tierCount: 4 + (seed % 3),
-        wavePhase: rand() * Math.PI * 2,
-        ringDensity: 24 + (seed % 3) * 12,
+        wrap: art.wrap || "cloth",
+        volumeNo: String(entry.catalogIndex + 1).padStart(2, "0"),
+        title,
+        korean: hasKorean(title),
+        subtitle: entry.subtitle || "",
+        editionLabel: roman ? `EDITION ${entry.edition}` : `ARCHIVE ${String(entry.catalogIndex + 1).padStart(2, "0")}`,
+        date: formatDate(p.date),
+        year: String(p.year || (p.date || "").slice(0, 4)),
+        genre: (p.genre || "App").toUpperCase(),
+        platform: platformLabel(p).toUpperCase(),
+        catalogNo: entry.catalogNo || "",
     };
 }
 
-// ---------- Cached Procedural Buckram / Linen Weave Tiles ----------
+// ---------- Shared material tiles (cloth weave, paper tooth, riso grain) ----------
 
-let cachedWeaveTiles = null;
+let tileCache = null;
 
-function getWeaveTiles() {
-    if (cachedWeaveTiles) return cachedWeaveTiles;
-
-    const size = 96;
-    const albedoTile = document.createElement("canvas");
-    albedoTile.width = size;
-    albedoTile.height = size;
-    const actx = albedoTile.getContext("2d");
-
-    const bumpTile = document.createElement("canvas");
-    bumpTile.width = size;
-    bumpTile.height = size;
-    const bctx = bumpTile.getContext("2d");
-
-    const roughTile = document.createElement("canvas");
-    roughTile.width = size;
-    roughTile.height = size;
-    const rctx = roughTile.getContext("2d");
-
-    const rand = mulberry32(984530);
-
-    // Base neutral cloth values
-    bctx.fillStyle = "#808080";
-    bctx.fillRect(0, 0, size, size);
-    rctx.fillStyle = "rgb(0, 226, 11)"; // G=0.89 matte cloth, B=0.04 dielectric
-    rctx.fillRect(0, 0, size, size);
-
-    // Subtle organic woven buckram grain (staggered micro-threads prevent screen-door moiré)
-    for (let y = 0; y < size; y += 3) {
-        const shade = ((y % 6 === 0 ? 1 : -1) * (0.009 + rand() * 0.008));
-        actx.fillStyle = shade > 0
-            ? `rgba(255,255,255,${shade.toFixed(4)})`
-            : `rgba(0,0,0,${Math.abs(shade * 1.3).toFixed(4)})`;
-        actx.fillRect(0, y, size, 1);
-
-        const bv = y % 6 === 0 ? 133 : 123;
-        bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
-        bctx.fillRect(0, y, size, 1);
-
-        const rv = y % 6 === 0 ? 221 : 231;
-        rctx.fillStyle = `rgb(0,${rv},11)`;
-        rctx.fillRect(0, y, size, 1);
-    }
-
-    for (let x = 0; x < size; x += 3) {
-        const shade = ((x % 6 === 0 ? 1 : -1) * (0.008 + rand() * 0.007));
-        actx.fillStyle = shade > 0
-            ? `rgba(255,255,255,${shade.toFixed(4)})`
-            : `rgba(0,0,0,${Math.abs(shade * 1.2).toFixed(4)})`;
-        actx.fillRect(x, 0, 1, size);
-
-        const bv = x % 6 === 0 ? 134 : 122;
-        bctx.fillStyle = `rgba(${bv},${bv},${bv},0.45)`;
-        bctx.fillRect(x, 0, 1, size);
-
-        const rv = x % 6 === 0 ? 222 : 230;
-        rctx.fillStyle = `rgba(0,${rv},11,0.45)`;
-        rctx.fillRect(x, 0, 1, size);
-    }
-
-    // Organic fine linen fiber slubs & micro-grain
-    for (let i = 0; i < 160; i += 1) {
-        const fx = Math.floor(rand() * size);
-        const fy = Math.floor(rand() * size);
-        const len = 4 + Math.floor(rand() * 14);
-        const horiz = rand() > 0.48;
-        const bright = rand() > 0.48;
-        actx.fillStyle = bright ? "rgba(255,255,255,0.015)" : "rgba(0,0,0,0.022)";
-        bctx.fillStyle = bright ? "rgba(142,142,142,0.34)" : "rgba(112,112,112,0.34)";
-        if (horiz) {
-            actx.fillRect(fx, fy, len, 1);
-            bctx.fillRect(fx, fy, len, 1);
-        } else {
-            actx.fillRect(fx, fy, 1, len);
-            bctx.fillRect(fx, fy, 1, len);
-        }
-    }
-
-    cachedWeaveTiles = { albedoTile, bumpTile, roughTile };
-    return cachedWeaveTiles;
+function makeTile(size) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    return [c, c.getContext("2d")];
 }
 
-// ---------- Typography & Precision Drawing Helpers ----------
+function getTiles() {
+    if (tileCache) return tileCache;
+    const size = 96;
+    const rand = mulberry32(984530);
+    const [weaveA, wa] = makeTile(size);
+    const [weaveB, wb] = makeTile(size);
+    const [toothA, ta] = makeTile(size);
+    const [toothB, tb] = makeTile(size);
 
-function drawTrackedText(ctx, text, cx, y, tracking) {
+    // Woven bookcloth: alternating warp/weft threads with small slubs
+    wb.fillStyle = "#808080";
+    wb.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 3) {
+        const up = y % 6 === 0;
+        wa.globalAlpha = 0.018 + rand() * 0.02;
+        wa.fillStyle = up ? "#FFFFFF" : "#000000";
+        wa.fillRect(0, y, size, 1);
+        wb.globalAlpha = 1;
+        wb.fillStyle = up ? "#8C8C8C" : "#767676";
+        wb.fillRect(0, y, size, 1);
+    }
+    for (let x = 0; x < size; x += 3) {
+        const up = x % 6 === 0;
+        wa.globalAlpha = 0.015 + rand() * 0.02;
+        wa.fillStyle = up ? "#FFFFFF" : "#000000";
+        wa.fillRect(x, 0, 1, size);
+        wb.globalAlpha = 0.5;
+        wb.fillStyle = up ? "#8E8E8E" : "#747474";
+        wb.fillRect(x, 0, 1, size);
+    }
+    for (let i = 0; i < 150; i += 1) {
+        const horiz = rand() > 0.5;
+        const len = 4 + Math.floor(rand() * 12);
+        const x = Math.floor(rand() * size);
+        const y = Math.floor(rand() * size);
+        wa.globalAlpha = 0.05;
+        wa.fillStyle = rand() > 0.5 ? "#FFFFFF" : "#000000";
+        wa.fillRect(x, y, horiz ? len : 1, horiz ? 1 : len);
+    }
+
+    // Uncoated paper tooth: fine mottled speckle
+    tb.fillStyle = "#808080";
+    tb.fillRect(0, 0, size, size);
+    for (let i = 0; i < 1500; i += 1) {
+        const x = Math.floor(rand() * size);
+        const y = Math.floor(rand() * size);
+        const bright = rand() > 0.5;
+        ta.globalAlpha = 0.03 + rand() * 0.035;
+        ta.fillStyle = bright ? "#FFFFFF" : "#000000";
+        ta.fillRect(x, y, 1, 1);
+        tb.globalAlpha = 0.5;
+        tb.fillStyle = bright ? "#8A8A8A" : "#787878";
+        tb.fillRect(x, y, 1, 1);
+    }
+
+    tileCache = { weaveA, weaveB, toothA, toothB, riso: new Map() };
+    return tileCache;
+}
+
+// Riso / screenprint ink: a solid colour tile with pinholes so overprints keep a printed grain
+function risoInk(ctx, color) {
+    const tiles = getTiles();
+    let tile = tiles.riso.get(color);
+    if (!tile) {
+        const size = 128;
+        const [c, t] = makeTile(size);
+        const rand = mulberry32(hashString(color));
+        t.fillStyle = color;
+        t.fillRect(0, 0, size, size);
+        t.globalCompositeOperation = "destination-out";
+        for (let i = 0; i < 900; i += 1) {
+            t.globalAlpha = 0.25 + rand() * 0.6;
+            t.fillRect(Math.floor(rand() * size), Math.floor(rand() * size), 1, 1);
+        }
+        tile = c;
+        tiles.riso.set(color, tile);
+    }
+    return ctx.createPattern(tile, "repeat");
+}
+
+// ---------- Multi-channel surface ----------
+
+function makeSurface(w, h, albedoScale, mapScale, withMaps) {
+    const make = (scale) => {
+        const c = document.createElement("canvas");
+        c.width = Math.round(w * scale);
+        c.height = Math.round(h * scale);
+        const ctx = c.getContext("2d");
+        ctx.scale(scale, scale);
+        return [c, ctx];
+    };
+    const [albedo, a] = make(albedoScale);
+    const S = { w, h, albedo, a, b: null, r: null, bump: null, rough: null };
+    if (withMaps) {
+        [S.bump, S.b] = make(mapScale);
+        [S.rough, S.r] = make(mapScale);
+    }
+    return S;
+}
+
+// Runs one drawing routine on every channel. `mat` describes how the layer behaves physically.
+function paint(S, mat, draw) {
+    const a = S.a;
+    a.save();
+    a.fillStyle = mat.color;
+    a.strokeStyle = mat.color;
+    if (mat.alpha != null) a.globalAlpha = mat.alpha;
+    if (mat.blend) a.globalCompositeOperation = mat.blend;
+    draw(a);
+    a.restore();
+    if (S.b && mat.bump != null) {
+        const v = mat.bump;
+        S.b.save();
+        S.b.fillStyle = `rgb(${v},${v},${v})`;
+        S.b.strokeStyle = S.b.fillStyle;
+        draw(S.b);
+        S.b.restore();
+    }
+    if (S.r && mat.rough != null) {
+        S.r.save();
+        S.r.fillStyle = `rgb(0,${Math.round(mat.rough * 255)},${Math.round((mat.metal || 0) * 255)})`;
+        S.r.strokeStyle = S.r.fillStyle;
+        draw(S.r);
+        S.r.restore();
+    }
+}
+
+const mInk = (color, alpha) => ({ color, alpha, rough: 0.82, metal: 0 });
+const mGloss = (color) => ({ color, bump: 112, rough: 0.3, metal: 0 });
+const mFoil = (color = SILVER) => ({ color, bump: 104, rough: 0.26, metal: 1 });
+const mPaper = (color) => ({ color, bump: 150, rough: 0.72, metal: 0 });
+const mShade = (alpha) => ({ color: "#000000", alpha });
+
+function foilFor(spec, name) {
+    if (name === "silver") return mFoil(SILVER);
+    if (name === "ink") return mGloss(INK);
+    if (name === "bone") return mGloss(BONE);
+    return spec.stock.light ? mGloss(INK) : mFoil(SILVER);
+}
+
+function trackedWidth(ctx, text, tracking) {
+    if (!tracking) return ctx.measureText(text).width;
     const chars = [...text];
-    if (!chars.length) return;
-    if (tracking <= 0) {
-        ctx.fillText(text, cx, y);
+    return chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) + tracking * Math.max(0, chars.length - 1);
+}
+
+function drawTracked(ctx, text, x, y, tracking, align) {
+    if (!tracking) {
+        ctx.textAlign = align;
+        ctx.fillText(text, x, y);
         return;
     }
-    const widths = chars.map((ch) => ctx.measureText(ch).width);
-    const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
-    let cursor = cx - totalW / 2;
-    const prevAlign = ctx.textAlign;
+    const chars = [...text];
+    const total = trackedWidth(ctx, text, tracking);
+    let cursor = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
     ctx.textAlign = "left";
-    for (let i = 0; i < chars.length; i += 1) {
-        ctx.fillText(chars[i], cursor, y);
-        cursor += widths[i] + tracking;
+    for (const ch of chars) {
+        ctx.fillText(ch, cursor, y);
+        cursor += ctx.measureText(ch).width + tracking;
     }
-    ctx.textAlign = prevAlign;
 }
 
-function wrapTitleLines(ctx, title, maxW) {
-    if (ctx.measureText(title).width <= maxW) return [title];
-    const words = title.split(/\s+/);
-    if (words.length <= 1) return [title];
-    let bestSplit = -1;
+function text(S, mat, str, x, y, { font, align = "left", track = 0, base = "alphabetic" }) {
+    if (!str) return;
+    paint(S, mat, (c) => {
+        c.font = font;
+        c.textBaseline = base;
+        drawTracked(c, str, x, y, track, align);
+    });
+}
+
+function measure(S, str, font, track = 0) {
+    S.a.save();
+    S.a.font = font;
+    const w = trackedWidth(S.a, str, track);
+    S.a.restore();
+    return w;
+}
+
+// Largest size (<= max) at which `str` fits `maxW`
+function fitSize(S, str, weight, family, maxW, max, min, track = 0) {
+    let size = max;
+    while (size > min && measure(S, str, `${weight} ${size}px ${family}`, track) > maxW) size -= 2;
+    return size;
+}
+
+function clipText(S, str, font, maxW, track = 0) {
+    if (measure(S, str, font, track) <= maxW) return str;
+    let out = str;
+    while (out.length > 4 && measure(S, `${out}…`, font, track) > maxW) out = out.slice(0, -1);
+    return `${out.trimEnd()}…`;
+}
+
+function wrapTwo(S, str, font, maxW) {
+    if (measure(S, str, font) <= maxW) return [str];
+    const words = str.split(/\s+/);
+    if (words.length < 2) return [str];
+    let best = 1;
     let bestDiff = Infinity;
     for (let i = 1; i < words.length; i += 1) {
-        const line1 = words.slice(0, i).join(" ");
-        const line2 = words.slice(i).join(" ");
-        const w1 = ctx.measureText(line1).width;
-        const w2 = ctx.measureText(line2).width;
-        if (w1 <= maxW && w2 <= maxW) {
-            const diff = Math.abs(w1 - w2);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                bestSplit = i;
-            }
+        const diff = Math.abs(measure(S, words.slice(0, i).join(" "), font) - measure(S, words.slice(i).join(" "), font));
+        if (diff < bestDiff) {
+            bestDiff = diff;
+            best = i;
         }
     }
-    if (bestSplit > 0) {
-        return [words.slice(0, bestSplit).join(" "), words.slice(bestSplit).join(" ")];
-    }
-    const mid = Math.ceil(words.length / 2);
-    return [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
+    return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
 }
 
-function fitTrackedOrPlain(ctx, text, maxW, baseTracking) {
-    let tracking = baseTracking;
-    const measureTracked = (t, tr) => {
-        const chars = [...t];
-        if (!chars.length) return 0;
-        return chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) + tr * (chars.length - 1);
-    };
-    while (tracking > 0.5 && measureTracked(text, tracking) > maxW) {
-        tracking -= 0.5;
-    }
-    if (measureTracked(text, tracking) <= maxW) {
-        return { text, tracking };
-    }
-    let clipped = text;
-    while (clipped.length > 6 && measureTracked(`${clipped}…`, 0) > maxW) {
-        clipped = clipped.slice(0, -1);
-    }
-    return { text: `${clipped}…`, tracking: 0 };
+function titleFace(spec, type) {
+    if (spec.korean) return { weight: "700", family: F_KO };
+    if (type === "grot") return { weight: "600", family: F_GROT };
+    if (type === "mono") return { weight: "500", family: F_MONO };
+    if (type === "anton") return { weight: "400", family: F_POSTER };
+    return { weight: "500", family: F_SERIF };
 }
 
-function makeFoilGradient(ctx, x0, y0, x1, y1, stock, alpha = 1) {
-    const grad = ctx.createLinearGradient(x0, y0, x1, y1);
-    if (alpha >= 0.99) {
-        grad.addColorStop(0, stock.foilMid);
-        grad.addColorStop(0.38, stock.foilLight);
-        grad.addColorStop(0.68, "#FFFFFF");
-        grad.addColorStop(1, stock.foilMid);
-    } else {
-        grad.addColorStop(0, `rgba(218, 222, 230, ${(alpha * 0.85).toFixed(3)})`);
-        grad.addColorStop(0.5, `rgba(248, 249, 252, ${alpha.toFixed(3)})`);
-        grad.addColorStop(1, `rgba(208, 214, 224, ${(alpha * 0.8).toFixed(3)})`);
+// Title block that shrinks, then wraps to two lines. Returns the y of the last baseline.
+function titleBlock(S, mat, spec, type, x, y, maxW, max, min, { align = "left", up = false } = {}) {
+    const face = titleFace(spec, type);
+    const str = type === "anton" ? spec.title.toUpperCase() : spec.title;
+    let size = fitSize(S, str, face.weight, face.family, maxW, max, Math.max(min, Math.round(max * 0.6)));
+    let lines = [str];
+    if (measure(S, str, `${face.weight} ${size}px ${face.family}`) > maxW) {
+        lines = wrapTwo(S, str, `${face.weight} ${size}px ${face.family}`, maxW);
+        size = max;
+        while (size > min && lines.some((ln) => measure(S, ln, `${face.weight} ${size}px ${face.family}`) > maxW)) size -= 2;
     }
-    return grad;
+    const lead = size * (type === "serif" ? 0.94 : 1.04);
+    let cursor = up ? y - lead * (lines.length - 1) : y;
+    for (const line of lines) {
+        text(S, mat, line, x, cursor, { font: `${face.weight} ${size}px ${face.family}`, align });
+        cursor += lead;
+    }
+    return { size, bottom: cursor - lead, lines: lines.length };
 }
 
-// Helper to run an identical geometric path across albedo, bump, and roughMetal contexts
-function createMultiChannelPen(albedoCtx, bumpCtx, roughCtx, stock) {
-    const foilPrimary = makeFoilGradient(albedoCtx, 120, 320, 660, 860, stock, 1);
-    const foilSoft = makeFoilGradient(albedoCtx, 120, 320, 660, 860, stock, 0.54);
-    const foilFine = makeFoilGradient(albedoCtx, 120, 320, 660, 860, stock, 0.28);
+const smallCaps = (size = 15, weight = 500) => `${weight} ${size}px ${F_GROT}`;
 
-    function stroke(pathFn, tier = "primary", lineWidth = 1.6, dash = null) {
-        const contexts = [
-            {
-                ctx: albedoCtx,
-                style: tier === "primary" ? foilPrimary : tier === "secondary" ? foilSoft : tier === "deboss" ? "rgba(0, 0, 0, 0.56)" : foilFine,
-                width: lineWidth,
-            },
-            {
-                ctx: bumpCtx,
-                style: tier === "deboss" ? "#343434" : tier === "primary" ? "#C8C8C8" : tier === "secondary" ? "#ACACAC" : "#969696",
-                width: tier === "primary" ? lineWidth + 0.6 : lineWidth,
-            },
-            {
-                ctx: roughCtx,
-                style: tier === "deboss" ? "rgb(0, 178, 26)" : tier === "primary" ? "rgb(0, 48, 238)" : tier === "secondary" ? "rgb(0, 74, 210)" : "rgb(0, 118, 152)",
-                width: tier === "primary" ? lineWidth + 0.8 : lineWidth + 0.3,
-            },
-        ];
-
-        // For primary foil, add subtle stamped-into-cloth deboss rim under the metallic stroke
-        if (tier === "primary") {
-            bumpCtx.save();
-            if (dash) bumpCtx.setLineDash(dash);
-            bumpCtx.strokeStyle = "#484848";
-            bumpCtx.lineWidth = lineWidth + 2.6;
-            bumpCtx.beginPath();
-            pathFn(bumpCtx);
-            bumpCtx.stroke();
-            bumpCtx.restore();
-        }
-
-        // For deboss lines, add delicate bottom-right catchlight on albedo
-        if (tier === "deboss") {
-            albedoCtx.save();
-            albedoCtx.translate(0.9, 1.1);
-            if (dash) albedoCtx.setLineDash(dash);
-            albedoCtx.strokeStyle = "rgba(255, 255, 255, 0.085)";
-            albedoCtx.lineWidth = lineWidth;
-            albedoCtx.beginPath();
-            pathFn(albedoCtx);
-            albedoCtx.stroke();
-            albedoCtx.restore();
-        }
-
-        for (const item of contexts) {
-            item.ctx.save();
-            if (dash) item.ctx.setLineDash(dash);
-            item.ctx.strokeStyle = item.style;
-            item.ctx.lineWidth = item.width;
-            item.ctx.lineCap = "round";
-            item.ctx.lineJoin = "round";
-            item.ctx.beginPath();
-            pathFn(item.ctx);
-            item.ctx.stroke();
-            item.ctx.restore();
-        }
-    }
-
-    function fill(pathFn, tier = "primary") {
-        albedoCtx.save();
-        albedoCtx.fillStyle =
-            tier === "crimson" ? CRIMSON
-            : tier === "primary" ? foilPrimary
-            : tier === "secondary" ? foilSoft
-            : tier === "deboss" ? "rgba(0, 0, 0, 0.30)"
-            : "rgba(230, 234, 242, 0.10)";
-        albedoCtx.beginPath();
-        pathFn(albedoCtx);
-        albedoCtx.fill();
-        albedoCtx.restore();
-
-        bumpCtx.save();
-        bumpCtx.fillStyle =
-            tier === "crimson" ? "#B8B8B8"
-            : tier === "primary" ? "#C6C6C6"
-            : tier === "secondary" ? "#A6A6A6"
-            : tier === "deboss" ? "#5A5A5A"
-            : "#929292";
-        bumpCtx.beginPath();
-        pathFn(bumpCtx);
-        bumpCtx.fill();
-        bumpCtx.restore();
-
-        roughCtx.save();
-        roughCtx.fillStyle =
-            tier === "crimson" ? "rgb(0, 86, 38)"
-            : tier === "primary" ? "rgb(0, 50, 236)"
-            : tier === "secondary" ? "rgb(0, 78, 206)"
-            : tier === "deboss" ? "rgb(0, 182, 22)"
-            : "rgb(0, 148, 108)";
-        roughCtx.beginPath();
-        pathFn(roughCtx);
-        roughCtx.fill();
-        roughCtx.restore();
-    }
-
-    function dot(x, y, r, tier = "primary") {
-        fill((c) => c.arc(x, y, r, 0, Math.PI * 2), tier);
-    }
-
-    function openNode(x, y, r, tier = "primary", lineWidth = 1.5) {
-        // Mask out interior with stock plate tone on albedo so lines don't cross through node center
-        albedoCtx.save();
-        albedoCtx.fillStyle = stock.plate;
-        albedoCtx.beginPath();
-        albedoCtx.arc(x, y, r, 0, Math.PI * 2);
-        albedoCtx.fill();
-        albedoCtx.restore();
-
-        stroke((c) => c.arc(x, y, r, 0, Math.PI * 2), tier, lineWidth);
-    }
-
-    return { stroke, fill, dot, openNode };
+function headerRow(S, spec, mat, y = 78) {
+    text(S, mat, "WON ARCHIVE", L, y, { font: smallCaps(15, 600), track: 3.4 });
+    text(S, mat, `${spec.editionLabel}  ·  VOL. ${spec.volumeNo}`, R, y, { font: smallCaps(15, 500), track: 3, align: "right" });
 }
 
-// ---------- Recessed Blind-Debossed Emblem Plate ----------
+function footerRow(S, spec, mat, y = 1000) {
+    const font = smallCaps(14, 500);
+    const left = clipText(S, `${spec.date}  ·  ${spec.genre}`, font, CW * 0.6, 2.4);
+    text(S, mat, left, L, y, { font, track: 2.4 });
+    text(S, mat, spec.platform, R, y, { font, track: 2.4, align: "right" });
+}
 
-function tracePlatePath(ctx, plateStyle, cx, cy) {
-    if (plateStyle === "arch") {
-        const w = 368;
-        const h = 446;
-        const r = w / 2;
-        const left = cx - r;
-        const right = cx + r;
-        const topY = cy - h / 2 + r;
-        const botY = cy + h / 2;
-        ctx.moveTo(left, botY);
-        ctx.lineTo(left, topY);
-        ctx.arc(cx, topY, r, Math.PI, 0, false);
-        ctx.lineTo(right, botY);
-        ctx.closePath();
-    } else if (plateStyle === "medallion") {
-        ctx.arc(cx, cy, 218, 0, Math.PI * 2);
-    } else if (plateStyle === "octagonal") {
-        const halfW = 204;
-        const halfH = 224;
-        const cut = 52;
-        ctx.moveTo(cx - halfW + cut, cy - halfH);
-        ctx.lineTo(cx + halfW - cut, cy - halfH);
-        ctx.lineTo(cx + halfW, cy - halfH + cut);
-        ctx.lineTo(cx + halfW, cy + halfH - cut);
-        ctx.lineTo(cx + halfW - cut, cy + halfH);
-        ctx.lineTo(cx - halfW + cut, cy + halfH);
-        ctx.lineTo(cx - halfW, cy + halfH - cut);
-        ctx.lineTo(cx - halfW, cy - halfH + cut);
-        ctx.closePath();
-    } else if (plateStyle === "monolith") {
-        const halfW = 176;
-        const halfH = 232;
-        ctx.rect(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
-    } else if (plateStyle === "blueprint") {
-        const halfW = 216;
-        const halfH = 216;
-        ctx.rect(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
-    } else {
-        // Classic editorial vertical folio plate
-        const halfW = 206;
-        const halfH = 228;
-        ctx.rect(cx - halfW, cy - halfH, halfW * 2, halfH * 2);
+function subtitleLine(S, spec, mat, x, y, maxW, { align = "left", size = 27 } = {}) {
+    const font = `italic 400 ${size}px ${F_SERIF}`;
+    text(S, mat, clipText(S, spec.subtitle, font, maxW), x, y, { font, align });
+}
+
+// ---------- Base board: cloth or paper wrap, hinge groove, edge wear ----------
+
+function layBase(S, spec) {
+    const tiles = getTiles();
+    const paper = spec.wrap === "paper";
+    S.a.fillStyle = spec.stock.cloth;
+    S.a.fillRect(0, 0, S.w, S.h);
+    S.a.fillStyle = S.a.createPattern(paper ? tiles.toothA : tiles.weaveA, "repeat");
+    S.a.fillRect(0, 0, S.w, S.h);
+    if (S.b) {
+        S.b.fillStyle = S.b.createPattern(paper ? tiles.toothB : tiles.weaveB, "repeat");
+        S.b.fillRect(0, 0, S.w, S.h);
+        S.r.fillStyle = paper ? "rgb(0,186,0)" : "rgb(0,228,0)";
+        S.r.fillRect(0, 0, S.w, S.h);
     }
 }
 
-function drawDebossedPlate(albedoCtx, bumpCtx, roughCtx, spec, cx, cy) {
-    // Deep recessed plate interior (slightly darker + burnished roughness from hot press)
-    albedoCtx.save();
-    albedoCtx.beginPath();
-    tracePlatePath(albedoCtx, spec.plate, cx, cy);
-    const plateGrad = albedoCtx.createLinearGradient(cx - 180, cy - 220, cx + 180, cy + 220);
-    plateGrad.addColorStop(0, "rgba(0, 0, 0, 0.34)");
-    plateGrad.addColorStop(0.55, "rgba(0, 0, 0, 0.16)");
-    plateGrad.addColorStop(1, "rgba(255, 255, 255, 0.03)");
-    albedoCtx.fillStyle = plateGrad;
-    albedoCtx.fill();
-
-    // Inner top-left shadow lip (blind deboss cavity depth)
-    albedoCtx.clip();
-    albedoCtx.strokeStyle = "rgba(0, 0, 0, 0.65)";
-    albedoCtx.lineWidth = 6;
-    albedoCtx.beginPath();
-    tracePlatePath(albedoCtx, spec.plate, cx + 2, cy + 2.5);
-    albedoCtx.stroke();
-    albedoCtx.restore();
-
-    // Crisp bottom-right highlight shoulder + recessed rim
-    albedoCtx.save();
-    albedoCtx.translate(1.2, 1.4);
-    albedoCtx.strokeStyle = "rgba(255, 255, 255, 0.11)";
-    albedoCtx.lineWidth = 1.2;
-    albedoCtx.beginPath();
-    tracePlatePath(albedoCtx, spec.plate, cx, cy);
-    albedoCtx.stroke();
-    albedoCtx.restore();
-
-    albedoCtx.save();
-    albedoCtx.strokeStyle = spec.stock.hairline;
-    albedoCtx.lineWidth = 1.1;
-    albedoCtx.beginPath();
-    tracePlatePath(albedoCtx, spec.plate, cx, cy);
-    albedoCtx.stroke();
-    albedoCtx.restore();
-
-    // Bump map: genuinely recessed plate floor with crisp beveled perimeter groove
-    bumpCtx.save();
-    bumpCtx.fillStyle = "#626262";
-    bumpCtx.beginPath();
-    tracePlatePath(bumpCtx, spec.plate, cx, cy);
-    bumpCtx.fill();
-    bumpCtx.strokeStyle = "#363636";
-    bumpCtx.lineWidth = 4;
-    bumpCtx.stroke();
-    bumpCtx.restore();
-
-    // Roughness map: subtly burnished debossed cloth (smoother than raw cloth, still matte)
-    roughCtx.save();
-    roughCtx.fillStyle = "rgb(0, 186, 22)";
-    roughCtx.beginPath();
-    tracePlatePath(roughCtx, spec.plate, cx, cy);
-    roughCtx.fill();
-    roughCtx.strokeStyle = "rgb(0, 110, 140)";
-    roughCtx.lineWidth = 1.4;
-    roughCtx.stroke();
-    roughCtx.restore();
-}
-
-// ---------- 10 Architectural / Optical / Geometric Foil Emblems ----------
-
-function drawOpticalAperture(pen, cx, cy, spec) {
-    // Leica / Hasselblad precision optical iris & nested golden viewfinder plate
-    const outerR = 172;
-    const midR = 132;
-    const innerR = 66 + (spec.variant % 2) * 8;
-    const blades = 8;
-    const rot = spec.angleOffset * 0.35;
-
-    // Viewfinder 3:2 & 4:5 crop brackets
-    const vfW = 166;
-    const vfH = 118;
-    const arm = 24;
-    pen.stroke((c) => {
-        // Outer subtle aspect rectangle
-        c.rect(cx - vfW, cy - vfH, vfW * 2, vfH * 2);
-    }, "fine", 0.9);
-    pen.stroke((c) => {
-        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-            const bx = cx + sx * vfW;
-            const by = cy + sy * vfH;
-            c.moveTo(bx, by - sy * arm);
-            c.lineTo(bx, by);
-            c.lineTo(bx - sx * arm, by);
-        }
-    }, "primary", 1.8);
-
-    // Fine optical cross-axis hairlines
-    pen.stroke((c) => {
-        c.moveTo(cx - 196, cy);
-        c.lineTo(cx - outerR - 8, cy);
-        c.moveTo(cx + outerR + 8, cy);
-        c.lineTo(cx + 196, cy);
-        c.moveTo(cx, cy - 208);
-        c.lineTo(cx, cy - outerR - 8);
-        c.moveTo(cx, cy + outerR + 8);
-        c.lineTo(cx, cy + 208);
-    }, "secondary", 1.1);
-
-    // Lens barrel rings
-    pen.stroke((c) => c.arc(cx, cy, outerR, 0, Math.PI * 2), "secondary", 1.4);
-    pen.stroke((c) => c.arc(cx, cy, outerR - 12, 0, Math.PI * 2), "fine", 0.8);
-    pen.stroke((c) => c.arc(cx, cy, midR, 0, Math.PI * 2), "primary", 1.7);
-
-    // Precision aperture vernier dial ticks (upper & lower optical arcs)
-    pen.stroke((c) => {
-        for (let i = 0; i < 48; i += 1) {
-            const a = (i / 48) * Math.PI * 2;
-            const major = i % 6 === 0;
-            const r0 = major ? outerR - 14 : outerR - 7;
-            const r1 = outerR;
-            c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-            c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-        }
-    }, "secondary", 1.0);
-
-    // 8-blade mathematical tangent iris construction
-    pen.stroke((c) => {
-        for (let i = 0; i < blades; i += 1) {
-            const a1 = rot + (i / blades) * Math.PI * 2;
-            const a2 = rot + ((i + 2.35) / blades) * Math.PI * 2;
-            const x1 = cx + Math.cos(a1) * midR;
-            const y1 = cy + Math.sin(a1) * midR;
-            const x2 = cx + Math.cos(a2) * midR;
-            const y2 = cy + Math.sin(a2) * midR;
-            c.moveTo(x1, y1);
-            c.lineTo(x2, y2);
-        }
-    }, "primary", 1.55);
-
-    // Inner aperture polygon & optical focus ring
-    pen.stroke((c) => {
-        for (let i = 0; i <= blades; i += 1) {
-            const a = rot + (i / blades) * Math.PI * 2 + Math.PI / blades;
-            const px = cx + Math.cos(a) * innerR;
-            const py = cy + Math.sin(a) * innerR;
-            if (i === 0) c.moveTo(px, py);
-            else c.lineTo(px, py);
-        }
-    }, "secondary", 1.2);
-
-    // Delicate inner focal reticle
-    pen.stroke((c) => {
-        c.arc(cx, cy, 26, 0, Math.PI * 2);
-        c.moveTo(cx - 38, cy);
-        c.lineTo(cx - 14, cy);
-        c.moveTo(cx + 14, cy);
-        c.lineTo(cx + 38, cy);
-        c.moveTo(cx, cy - 38);
-        c.lineTo(cx, cy - 14);
-        c.moveTo(cx, cy + 14);
-        c.lineTo(cx, cy + 38);
-    }, "secondary", 1.15);
-
-    // Single crimson optical axis focal point
-    pen.dot(cx, cy, 4.2, "crimson");
-}
-
-function drawIsometricTerminal(pen, cx, cy, spec) {
-    // Swiss architectural isometric nested workstation cube + coordinate matrix
-    const R = 148;
-    const rInner = 82;
-    const cos30 = Math.cos(Math.PI / 6);
-    const sin30 = 0.5;
-
-    // Fine blueprint grid behind cube
-    pen.stroke((c) => {
-        const span = 186;
-        const step = 31;
-        for (let d = -span; d <= span; d += step) {
-            c.moveTo(cx + d, cy - span);
-            c.lineTo(cx + d, cy + span);
-            c.moveTo(cx - span, cy + d);
-            c.lineTo(cx + span, cy + d);
-        }
-    }, "fine", 0.65);
-
-    // Architectural framing brackets [ ]
-    pen.stroke((c) => {
-        const bw = 188;
-        const bh = 166;
-        const lip = 22;
-        c.moveTo(cx - bw + lip, cy - bh);
-        c.lineTo(cx - bw, cy - bh);
-        c.lineTo(cx - bw, cy + bh);
-        c.lineTo(cx - bw + lip, cy + bh);
-
-        c.moveTo(cx + bw - lip, cy - bh);
-        c.lineTo(cx + bw, cy - bh);
-        c.lineTo(cx + bw, cy + bh);
-        c.lineTo(cx + bw - lip, cy + bh);
-    }, "secondary", 1.5);
-
-    // Helper for isometric hex vertices (top, top-right, bottom-right, bottom, bottom-left, top-left)
-    const hexVerts = (rad, oy = 0) => [
-        [cx, cy + oy - rad],
-        [cx + rad * cos30, cy + oy - rad * sin30],
-        [cx + rad * cos30, cy + oy + rad * sin30],
-        [cx, cy + oy + rad],
-        [cx - rad * cos30, cy + oy + rad * sin30],
-        [cx - rad * cos30, cy + oy - rad * sin30],
-    ];
-
-    const outer = hexVerts(R);
-    const inner = hexVerts(rInner);
-
-    // Outer isometric cube shell
-    pen.stroke((c) => {
-        outer.forEach(([x, y], i) => (i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
-        c.closePath();
-    }, "primary", 2.0);
-
-    // Internal tri-axis edges (front vertical + two upper ridges)
-    pen.stroke((c) => {
-        c.moveTo(cx, cy);
-        c.lineTo(outer[1][0], outer[1][1]);
-        c.moveTo(cx, cy);
-        c.lineTo(outer[3][0], outer[3][1]);
-        c.moveTo(cx, cy);
-        c.lineTo(outer[5][0], outer[5][1]);
-    }, "primary", 1.6);
-
-    // Back hidden isometric diagonals (dashed fine wireframe)
-    pen.stroke((c) => {
-        c.moveTo(cx, cy);
-        c.lineTo(outer[0][0], outer[0][1]);
-        c.moveTo(cx, cy);
-        c.lineTo(outer[2][0], outer[2][1]);
-        c.moveTo(cx, cy);
-        c.lineTo(outer[4][0], outer[4][1]);
-    }, "fine", 1.0, [4, 5]);
-
-    // Inner nested terminal cube (representing mobile client paired with desktop host)
-    pen.stroke((c) => {
-        inner.forEach(([x, y], i) => (i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
-        c.closePath();
-        c.moveTo(cx, cy);
-        c.lineTo(inner[1][0], inner[1][1]);
-        c.moveTo(cx, cy);
-        c.lineTo(inner[3][0], inner[3][1]);
-        c.moveTo(cx, cy);
-        c.lineTo(inner[5][0], inner[5][1]);
-    }, "secondary", 1.35);
-
-    // Diagonal structural struts linking outer host & inner mobile frame
-    pen.stroke((c) => {
-        for (let i = 0; i < 6; i += 2) {
-            c.moveTo(outer[i][0], outer[i][1]);
-            c.lineTo(inner[i][0], inner[i][1]);
-        }
-    }, "secondary", 1.0);
-
-    // Precision ruler ticks on left datum edge
-    pen.stroke((c) => {
-        for (let i = -5; i <= 5; i += 1) {
-            const y = cy + i * 24;
-            const len = i % 5 === 0 ? 12 : 6;
-            c.moveTo(cx - 178, y);
-            c.lineTo(cx - 178 + len, y);
-        }
-    }, "secondary", 1.0);
-
-    // Vertex nodes + single crimson active node at top-right link
-    [0, 2, 4].forEach((idx) => pen.openNode(outer[idx][0], outer[idx][1], 4.5, "primary", 1.4));
-    pen.dot(cx, cy, 3.8, "primary");
-    pen.dot(inner[1][0], inner[1][1], 4.5, "crimson");
-    if (spec.variant % 2 === 1) {
-        pen.openNode(outer[3][0], outer[3][1], 4.5, "secondary", 1.2);
-    }
-}
-
-function drawResonanceVessel(pen, cx, cy, spec) {
-    // Harmonic Vesica Piscis / Dual Orbital Resonance Diagram (exchange between two voices)
-    const r = 114;
-    const offset = 56 + (spec.variant % 2) * 8;
-    const verticalMode = spec.variant >= 2;
-    const x1 = verticalMode ? cx : cx - offset;
-    const y1 = verticalMode ? cy - offset : cy;
-    const x2 = verticalMode ? cx : cx + offset;
-    const y2 = verticalMode ? cy + offset : cy;
-
-    // Subtle vertical & horizontal harmonic axis rules
-    pen.stroke((c) => {
-        c.moveTo(cx, cy - 202);
-        c.lineTo(cx, cy + 202);
-        c.moveTo(cx - 168, cy);
-        c.lineTo(cx + 168, cy);
-    }, "fine", 0.9);
-
-    // Outer enclosing orbital resonance ellipse / ring
-    pen.stroke((c) => {
-        c.arc(cx, cy, 168, 0, Math.PI * 2);
-    }, "fine", 0.9);
-
-    // Twin intersecting harmonic circles (Vesica Piscis)
-    pen.stroke((c) => c.arc(x1, y1, r, 0, Math.PI * 2), "primary", 1.85);
-    pen.stroke((c) => c.arc(x2, y2, r, 0, Math.PI * 2), "primary", 1.85);
-
-    // Secondary echo rings around each center
-    pen.stroke((c) => c.arc(x1, y1, r * 0.72, 0, Math.PI * 2), "secondary", 1.05);
-    pen.stroke((c) => c.arc(x2, y2, r * 0.72, 0, Math.PI * 2), "secondary", 1.05);
-    pen.stroke((c) => c.arc(x1, y1, r * 0.42, 0, Math.PI * 2), "fine", 0.85);
-    pen.stroke((c) => c.arc(x2, y2, r * 0.42, 0, Math.PI * 2), "fine", 0.85);
-
-    // Harmonic chord lines spanning the vesica intersection
-    const chordHalf = Math.sqrt(Math.max(100, r * r - offset * offset));
-    pen.stroke((c) => {
-        const steps = 7;
-        for (let i = -steps; i <= steps; i += 1) {
-            const frac = i / (steps + 1);
-            const h = frac * chordHalf;
-            const span = Math.sqrt(Math.max(0, r * r - h * h)) - offset;
-            if (span <= 2) continue;
-            if (verticalMode) {
-                c.moveTo(cx - h, cy - span);
-                c.lineTo(cx - h, cy + span);
-            } else {
-                c.moveTo(cx - span, cy + h);
-                c.lineTo(cx + span, cy + h);
-            }
-        }
-    }, "secondary", 0.95);
-
-    // Diamond framing the vesica focal intersection
-    pen.stroke((c) => {
-        const dx = verticalMode ? chordHalf * 0.62 : offset * 0.92;
-        const dy = verticalMode ? offset * 0.92 : chordHalf * 0.62;
-        c.moveTo(cx, cy - dy);
-        c.lineTo(cx + dx, cy);
-        c.lineTo(cx, cy + dy);
-        c.lineTo(cx - dx, cy);
-        c.closePath();
-    }, "primary", 1.35);
-
-    // Precision meridian ticks along the top & bottom of the outer ring
-    pen.stroke((c) => {
-        for (let i = -6; i <= 6; i += 1) {
-            const aTop = -Math.PI / 2 + i * 0.085;
-            const aBot = Math.PI / 2 + i * 0.085;
-            const len = i % 3 === 0 ? 11 : 6;
-            c.moveTo(cx + Math.cos(aTop) * 168, cy + Math.sin(aTop) * 168);
-            c.lineTo(cx + Math.cos(aTop) * (168 - len), cy + Math.sin(aTop) * (168 - len));
-            c.moveTo(cx + Math.cos(aBot) * 168, cy + Math.sin(aBot) * 168);
-            c.lineTo(cx + Math.cos(aBot) * (168 - len), cy + Math.sin(aBot) * (168 - len));
-        }
-    }, "secondary", 1.0);
-
-    pen.openNode(x1, y1, 5, "primary", 1.4);
-    pen.openNode(x2, y2, 5, "primary", 1.4);
-    pen.dot(cx, cy, 4.4, "crimson");
-}
-
-function drawCelestialAstrolabe(pen, cx, cy, spec) {
-    // Precision celestial astrolabe, ecliptic ring, lunar crescent & navigational star
-    const R = 174;
-    const tilt = -0.34 + spec.angleOffset * 0.4;
-
-    // Equatorial degree ring
-    pen.stroke((c) => c.arc(cx, cy, R, 0, Math.PI * 2), "primary", 1.8);
-    pen.stroke((c) => c.arc(cx, cy, R - 14, 0, Math.PI * 2), "secondary", 1.0);
-    pen.stroke((c) => c.arc(cx, cy, 118, 0, Math.PI * 2), "fine", 0.9);
-
-    // 36 celestial degree ticks
-    pen.stroke((c) => {
-        for (let i = 0; i < 36; i += 1) {
-            const a = (i / 36) * Math.PI * 2;
-            const r0 = i % 3 === 0 ? R - 14 : R - 8;
-            c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-            c.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
-        }
-    }, "secondary", 1.0);
-
-    // Off-center ecliptic orbit ring
-    const ex = cx + Math.cos(tilt) * 28;
-    const ey = cy + Math.sin(tilt) * 28;
-    pen.stroke((c) => c.arc(ex, ey, 128, 0, Math.PI * 2), "primary", 1.45);
-
-    // Meridian arcs (ellipses)
-    pen.stroke((c) => {
-        c.ellipse(cx, cy, 62, R - 14, 0, 0, Math.PI * 2);
-        c.ellipse(cx, cy, R - 14, 52, tilt, 0, Math.PI * 2);
-    }, "fine", 0.9);
-
-    // Slender tapered 8-point navigational star
-    const drawStar = (outerLen, innerLen, rot) => {
-        pen.stroke((c) => {
-            for (let i = 0; i < 8; i += 1) {
-                const a = rot + (i / 8) * Math.PI * 2;
-                const rad = i % 2 === 0 ? outerLen : innerLen;
-                const px = cx + Math.cos(a) * rad;
-                const py = cy + Math.sin(a) * rad;
-                if (i === 0) c.moveTo(px, py);
-                else c.lineTo(px, py);
-            }
-            c.closePath();
-        }, "primary", 1.5);
-    };
-    drawStar(96, 18, 0);
-    drawStar(58, 12, Math.PI / 4);
-
-    // Subtle lunar crescent arc at upper-right quadrant
-    const lx = cx + 68;
-    const ly = cy - 66;
-    pen.stroke((c) => {
-        c.arc(lx, ly, 24, 0.4, Math.PI * 1.65);
-        c.arc(lx + 9, ly - 5, 20, Math.PI * 1.5, 0.55, true);
-    }, "secondary", 1.35);
-
-    // Star coordinate nodes
-    const rand = mulberry32(spec.seed ^ 0x51a7);
-    for (let i = 0; i < 7; i += 1) {
-        const a = rand() * Math.PI * 2;
-        const d = 54 + rand() * 98;
-        pen.dot(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2.2, "secondary");
-    }
-
-    // Zenith crimson registration star
-    pen.dot(cx, cy - R, 4.4, "crimson");
-    pen.dot(cx, cy, 3.6, "primary");
-}
-
-function drawArchitecturalTower(pen, cx, cy, spec) {
-    // Bauhaus / Swiss vertical elevation monolith — 5 stepped cantilevered tiers
-    const tiers = 5;
-    const totalH = 340;
-    const baseY = cy + totalH / 2 - 8;
-    const tierH = totalH / tiers;
-
-    // Vertical structural plumb lines & elevation datum rule
-    pen.stroke((c) => {
-        c.moveTo(cx, cy - 196);
-        c.lineTo(cx, cy + 196);
-        c.moveTo(cx - 124, baseY);
-        c.lineTo(cx + 124, baseY);
-        // Right elevation scale rail
-        c.moveTo(cx + 138, cy - 178);
-        c.lineTo(cx + 138, baseY);
-    }, "fine", 0.95);
-
-    // Stepped cantilevered modular floors (ascending from wide base to slender crown)
-    const widths = [116, 98, 84, 68, 46];
-    const shifts = [0, -14, 16, -10, 0];
-
-    for (let i = 0; i < tiers; i += 1) {
-        const yBot = baseY - i * tierH;
-        const yTop = yBot - tierH + 10;
-        const halfW = widths[i];
-        const sx = shifts[i] * (spec.variant % 2 === 0 ? 1 : -1);
-        const left = cx + sx - halfW;
-        const right = cx + sx + halfW;
-
-        // Elevation tick on right rail
-        pen.stroke((c) => {
-            c.moveTo(cx + 132, yTop);
-            c.lineTo(cx + 144, yTop);
-        }, "secondary", 1.1);
-
-        // Tier architectural slab & columns
-        pen.stroke((c) => {
-            c.rect(left, yTop, halfW * 2, yBot - yTop);
-        }, i === 0 || i === tiers - 1 ? "primary" : "secondary", i === tiers - 1 ? 1.8 : 1.45);
-
-        // Internal architectural bay mullions & diagonal truss bracing
-        pen.stroke((c) => {
-            const bays = 3;
-            for (let b = 1; b < bays; b += 1) {
-                const mx = left + (halfW * 2 * b) / bays;
-                c.moveTo(mx, yTop);
-                c.lineTo(mx, yBot);
-            }
-            if (i % 2 === 0) {
-                c.moveTo(left, yBot);
-                c.lineTo(right, yTop);
-            } else {
-                c.moveTo(left, yTop);
-                c.lineTo(right, yBot);
-            }
-        }, "fine", 0.85);
-
-        // Cantilevered deck overhang line
-        pen.stroke((c) => {
-            c.moveTo(left - 14, yTop);
-            c.lineTo(right + 14, yTop);
-        }, "primary", 1.65);
-
-        pen.dot(left, yTop, 2.5, "primary");
-        pen.dot(right, yTop, 2.5, "primary");
-    }
-
-    // Crown spire & apex keystone crimson dot
-    const apexY = baseY - tiers * tierH - 18;
-    pen.stroke((c) => {
-        c.moveTo(cx, baseY - tiers * tierH + 10);
-        c.lineTo(cx, apexY);
-        c.moveTo(cx - 26, apexY + 18);
-        c.lineTo(cx, apexY);
-        c.lineTo(cx + 26, apexY + 18);
-    }, "primary", 1.6);
-
-    pen.dot(cx, apexY, 4.5, "crimson");
-}
-
-function drawTacticalBastion(pen, cx, cy, spec) {
-    // Geometric star-fortress / faceted radial prism bastion & topographic contours
-    const points = spec.facetCount >= 8 ? 8 : 6;
-    const outerR = 172;
-    const midR = 114;
-    const innerR = 56;
-    const rot = -Math.PI / 2 + (spec.variant % 2) * (Math.PI / points);
-
-    // Faint topographic perimeter rings
-    pen.stroke((c) => {
-        c.arc(cx, cy, outerR + 14, 0, Math.PI * 2);
-        c.arc(cx, cy, midR + 18, 0, Math.PI * 2);
-    }, "fine", 0.85);
-
-    // Outer bastion star-polygon (alternating salient bastions & recessed curtains)
-    pen.stroke((c) => {
-        for (let i = 0; i < points * 2; i += 1) {
-            const a = rot + (i / (points * 2)) * Math.PI * 2;
-            const r = i % 2 === 0 ? outerR : midR;
-            const px = cx + Math.cos(a) * r;
-            const py = cy + Math.sin(a) * r;
-            if (i === 0) c.moveTo(px, py);
-            else c.lineTo(px, py);
-        }
-        c.closePath();
-    }, "primary", 1.9);
-
-    // Inscribed counter-rotated polygonal citadel
-    pen.stroke((c) => {
-        for (let i = 0; i < points; i += 1) {
-            const a = rot + ((i + 0.5) / points) * Math.PI * 2;
-            const px = cx + Math.cos(a) * (midR * 0.94);
-            const py = cy + Math.sin(a) * (midR * 0.94);
-            if (i === 0) c.moveTo(px, py);
-            else c.lineTo(px, py);
-        }
-        c.closePath();
-    }, "secondary", 1.35);
-
-    // Radial sightlines from core to salient vertices
-    pen.stroke((c) => {
-        for (let i = 0; i < points; i += 1) {
-            const a = rot + (i / points) * Math.PI * 2;
-            c.moveTo(cx + Math.cos(a) * innerR, cy + Math.sin(a) * innerR);
-            c.lineTo(cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR);
-        }
-    }, "secondary", 1.1);
-
-    // Inner core octagon/polygon
-    pen.stroke((c) => {
-        for (let i = 0; i < points; i += 1) {
-            const a = rot + (i / points) * Math.PI * 2;
-            const px = cx + Math.cos(a) * innerR;
-            const py = cy + Math.sin(a) * innerR;
-            if (i === 0) c.moveTo(px, py);
-            else c.lineTo(px, py);
-        }
-        c.closePath();
-    }, "primary", 1.5);
-
-    // Salient nodes & central crimson core reticle
-    for (let i = 0; i < points; i += 1) {
-        const a = rot + (i / points) * Math.PI * 2;
-        pen.openNode(cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR, 4, "primary", 1.3);
-    }
-    pen.stroke((c) => c.arc(cx, cy, 18, 0, Math.PI * 2), "secondary", 1.1);
-    pen.dot(cx, cy, 4.4, "crimson");
-}
-
-function drawPrecisionWaveform(pen, cx, cy, spec) {
-    // Swiss financial atlas: logarithmic grid + twin equilibrium harmonic curves + datum drops
-    const w = 360;
-    const h = 320;
-    const left = cx - w / 2;
-    const right = cx + w / 2;
-    const top = cy - h / 2;
-    const bot = cy + h / 2;
-
-    // Fine logarithmic / Fibonacci grid
-    pen.stroke((c) => {
-        const cols = 8;
-        for (let i = 0; i <= cols; i += 1) {
-            const x = left + (w * i) / cols;
-            c.moveTo(x, top);
-            c.lineTo(x, bot);
-        }
-        const fibRatios = [0, 0.146, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
-        for (const r of fibRatios) {
-            const y = top + h * r;
-            c.moveTo(left, y);
-            c.lineTo(right, y);
-        }
-    }, "fine", 0.75);
-
-    // Equilibrium baseline
-    pen.stroke((c) => {
-        c.moveTo(left - 12, cy);
-        c.lineTo(right + 12, cy);
-    }, "secondary", 1.1, [5, 5]);
-
-    const phase = spec.wavePhase;
-    const sampleY1 = (t) => cy - Math.sin(t * Math.PI * 2 + phase * 0.4) * 78 - Math.cos(t * Math.PI * 3.5) * 32 - (t - 0.5) * 58;
-    const sampleY2 = (t) => cy + Math.cos(t * Math.PI * 2.2 + phase * 0.3) * 62 - (t - 0.5) * 36;
-
-    // Secondary equilibrium curve
-    pen.stroke((c) => {
-        for (let i = 0; i <= 60; i += 1) {
-            const t = i / 60;
-            const x = left + w * t;
-            const y = sampleY2(t);
-            if (i === 0) c.moveTo(x, y);
-            else c.lineTo(x, y);
-        }
-    }, "secondary", 1.3);
-
-    // Primary precision harmonic curve
-    let peakX = cx;
-    let peakY = Infinity;
-    pen.stroke((c) => {
-        for (let i = 0; i <= 72; i += 1) {
-            const t = i / 72;
-            const x = left + w * t;
-            const y = sampleY1(t);
-            if (y < peakY) {
-                peakY = y;
-                peakX = x;
-            }
-            if (i === 0) c.moveTo(x, y);
-            else c.lineTo(x, y);
-        }
-    }, "primary", 2.0);
-
-    // Vertical datum drop-lines & open inflection nodes
-    const markers = [0.18, 0.42, 0.68, 0.86];
-    pen.stroke((c) => {
-        for (const t of markers) {
-            const x = left + w * t;
-            c.moveTo(x, sampleY1(t));
-            c.lineTo(x, bot);
-        }
-    }, "secondary", 0.9);
-
-    for (const t of markers) {
-        pen.openNode(left + w * t, sampleY1(t), 4.8, "primary", 1.45);
-    }
-
-    // Crimson apex highlight
-    pen.stroke((c) => {
-        c.arc(peakX, peakY, 13, 0, Math.PI * 2);
-    }, "secondary", 1.0);
-    pen.dot(peakX, peakY, 4.4, "crimson");
-}
-
-function drawNodalBlueprint(pen, cx, cy, spec) {
-    // Golden-ratio architectural grid + 45°/90° routed node constellation
-    const half = 166;
-    const golden = half * 0.236;
-
-    // Golden-ratio subdivided orthogonal structure
-    pen.stroke((c) => {
-        c.rect(cx - half, cy - half, half * 2, half * 2);
-        c.moveTo(cx - golden, cy - half);
-        c.lineTo(cx - golden, cy + half);
-        c.moveTo(cx - half, cy + golden);
-        c.lineTo(cx + half, cy + golden);
-        c.moveTo(cx - golden, cy - golden);
-        c.lineTo(cx + half, cy - golden);
-    }, "fine", 0.95);
-
-    const flip = spec.variant % 2 === 0 ? 1 : -1;
-    const nodes = [
-        [cx - 98 * flip, cy - 92],
-        [cx + 12 * flip, cy - 92],
-        [cx + 104 * flip, cy - 22],
-        [cx - 32 * flip, cy + 6],
-        [cx - 114 * flip, cy + 88],
-        [cx + 58 * flip, cy + 96],
-        [cx + 114 * flip, cy + 96],
-    ];
-
-    // Routed architectural conduits
-    pen.stroke((c) => {
-        c.moveTo(nodes[0][0], nodes[0][1]);
-        c.lineTo(nodes[1][0], nodes[1][1]);
-        c.lineTo(nodes[2][0], nodes[2][1]);
-        c.moveTo(nodes[1][0], nodes[1][1]);
-        c.lineTo(nodes[3][0], nodes[3][1]);
-        c.lineTo(nodes[4][0], nodes[4][1]);
-        c.moveTo(nodes[3][0], nodes[3][1]);
-        c.lineTo(nodes[5][0], nodes[5][1]);
-        c.lineTo(nodes[6][0], nodes[6][1]);
-        c.moveTo(nodes[2][0], nodes[2][1]);
-        c.lineTo(nodes[5][0], nodes[5][1]);
-    }, "primary", 1.75);
-
-    // Concentric focus halo around central hub
-    pen.stroke((c) => {
-        c.arc(nodes[3][0], nodes[3][1], 44, 0, Math.PI * 2);
-        c.arc(nodes[3][0], nodes[3][1], 74, 0, Math.PI * 2);
-    }, "secondary", 1.0);
-
-    // Crisp node circles
-    nodes.forEach(([x, y], idx) => {
-        if (idx === 3) return;
-        pen.openNode(x, y, idx % 2 === 0 ? 7.5 : 5.5, "primary", 1.55);
+function layHinge(S) {
+    // French groove pressed into the board beside the spine
+    paint(S, { color: "#000000", alpha: 0.34, bump: 34 }, (c) => c.fillRect(HINGE - 4, 0, 7, BH));
+    paint(S, { color: "#000000", alpha: 0.14 }, (c) => c.fillRect(HINGE - 9, 0, 5, BH));
+    paint(S, { color: "#FFFFFF", alpha: 0.1, bump: 168 }, (c) => c.fillRect(HINGE + 3, 0, 3, BH));
+    paint(S, mShade(0.12), (c) => {
+        c.fillRect(BW - 6, 0, 6, BH);
+        c.fillRect(0, 0, BW, 4);
+        c.fillRect(0, BH - 4, BW, 4);
     });
-    pen.openNode(nodes[3][0], nodes[3][1], 10, "primary", 1.8);
-    pen.dot(nodes[3][0], nodes[3][1], 4.4, "crimson");
 }
 
-function drawEditorialDrape(pen, cx, cy, spec) {
-    // High-fashion Swiss diptych proportion frame + sweeping parametric curve + lozenge
-    const flip = spec.variant % 2 === 0 ? 1 : -1;
-    const h = 186;
-    const w = 136;
-
-    // Asymmetric golden vertical rule & horizontal datum
-    const splitX = cx - 28 * flip;
-    pen.stroke((c) => {
-        c.moveTo(splitX, cy - h);
-        c.lineTo(splitX, cy + h);
-        c.moveTo(cx - w, cy - 32);
-        c.lineTo(cx + w, cy - 32);
-        c.moveTo(cx - w, cy + 84);
-        c.lineTo(cx + w, cy + 84);
-    }, "fine", 0.9);
-
-    // Sweeping parabolic family (sculptural drapery / silhouette lines)
-    pen.stroke((c) => {
-        for (let i = 0; i < 7; i += 1) {
-            const t = i / 6;
-            const x0 = cx - w * flip;
-            const y0 = cy - h + t * 150;
-            const x2 = cx + w * flip;
-            const y2 = cy + h - (1 - t) * 140;
-            const cpx = cx + (48 - t * 92) * flip;
-            const cpy = cy - 44 + t * 72;
-            c.moveTo(x0, y0);
-            c.quadraticCurveTo(cpx, cpy, x2, y2);
-        }
-    }, "secondary", 1.15);
-
-    // Primary elongated diamond lozenge
-    pen.stroke((c) => {
-        c.moveTo(cx, cy - 164);
-        c.lineTo(cx + 104, cy);
-        c.lineTo(cx, cy + 164);
-        c.lineTo(cx - 104, cy);
-        c.closePath();
-    }, "primary", 1.9);
-
-    // Inscribed subtle ellipse
-    pen.stroke((c) => {
-        c.ellipse(cx, cy, 56, 118, 0, 0, Math.PI * 2);
-    }, "secondary", 1.2);
-
-    // Tailor's registration crosshairs at top & bottom tips
-    pen.stroke((c) => {
-        for (const py of [cy - 164, cy + 164]) {
-            c.moveTo(cx - 14, py);
-            c.lineTo(cx + 14, py);
-        }
-    }, "primary", 1.3);
-
-    pen.dot(splitX, cy - 32, 4.4, "crimson");
+// A pasted paper onlay (label, obi band, plate) with a pressed edge
+function onlay(S, color, x, y, w, h) {
+    const tiles = getTiles();
+    paint(S, mShade(0.3), (c) => c.fillRect(x - 1, y + 2, w + 3, h + 2));
+    paint(S, mPaper(color), (c) => c.fillRect(x, y, w, h));
+    S.a.save();
+    S.a.fillStyle = S.a.createPattern(tiles.toothA, "repeat");
+    S.a.fillRect(x, y, w, h);
+    S.a.restore();
+    if (S.b) {
+        S.b.save();
+        S.b.fillStyle = "#B4B4B4";
+        S.b.fillRect(x, y, w, 2);
+        S.b.fillRect(x, y, 2, h);
+        S.b.fillStyle = "#6C6C6C";
+        S.b.fillRect(x, y + h - 2, w, 2);
+        S.b.fillRect(x + w - 2, y, 2, h);
+        S.b.restore();
+    }
 }
 
-function drawHarmonicBars(pen, cx, cy, spec) {
-    // Acoustic / Piano vertical cascading stave monolith
-    const barCount = 9;
-    const spacing = 30;
-    const startX = cx - ((barCount - 1) * spacing) / 2;
-    const heights = [92, 168, 128, 224, 286, 198, 250, 144, 108];
+// ---------- Archetype 1: full-bleed typographic poster ----------
 
-    // Five horizontal musical staff hairlines
-    pen.stroke((c) => {
-        for (let i = -2; i <= 2; i += 1) {
-            const y = cy + i * 26;
-            c.moveTo(cx - 156, y);
-            c.lineTo(cx + 156, y);
+function posterRows(title, korean) {
+    const up = title.toUpperCase();
+    const words = up.split(/\s+/).filter(Boolean);
+    if (words.length === 1) {
+        const chars = [...words[0]];
+        if (korean && chars.length >= 4) {
+            const mid = Math.ceil(chars.length / 2);
+            return [chars.slice(0, mid).join(""), chars.slice(mid).join("")];
         }
-    }, "fine", 0.85);
-
-    for (let i = 0; i < barCount; i += 1) {
-        const x = startX + i * spacing;
-        const h = heights[(i + spec.variant) % heights.length];
-        const yTop = cy - h / 2;
-        const bw = i % 2 === 0 ? 14 : 8;
-        pen.stroke((c) => c.rect(x - bw / 2, yTop, bw, h), i === 4 ? "primary" : "secondary", i === 4 ? 1.85 : 1.3);
-        if (i % 2 === 1) {
-            pen.dot(x, yTop - 12, 3, "primary");
+        if (chars.length >= 4 && chars.length <= 5) {
+            return [chars.slice(0, 2).join(""), chars.slice(2).join("")];
         }
+        return [words[0]];
     }
-
-    pen.dot(cx, cy - 164, 4.4, "crimson");
+    if (words.length <= 3) return words;
+    const rows = [[], [], []];
+    words.forEach((w, i) => rows[Math.min(2, Math.floor((i * 3) / words.length))].push(w));
+    return rows.map((r) => r.join(" "));
 }
 
-const ARCHETYPE_DRAWERS = {
-    optical_aperture: drawOpticalAperture,
-    isometric_terminal: drawIsometricTerminal,
-    resonance_vessel: drawResonanceVessel,
-    celestial_astrolabe: drawCelestialAstrolabe,
-    architectural_tower: drawArchitecturalTower,
-    tactical_bastion: drawTacticalBastion,
-    precision_waveform: drawPrecisionWaveform,
-    nodal_blueprint: drawNodalBlueprint,
-    editorial_drape: drawEditorialDrape,
-    harmonic_bars: drawHarmonicBars,
-};
+function drawPoster(S, spec) {
+    const { stock, art } = spec;
+    const fg = mInk(stock.fg);
+    const rule = (y, h = 2) => paint(S, fg, (c) => c.fillRect(L, y, CW, h));
 
-// ---------- Main Cover PBR Map Generator (Albedo + Bump + Roughness/Metalness) ----------
+    headerRow(S, spec, fg, 80);
+    rule(98, 3);
 
-export function renderCoverMaps(entry, { highRes = true } = {}) {
-    const spec = getCoverSpec(entry);
-    const { stock } = spec;
-    const albedoScale = highRes ? 4 / 3 : 1; // 1024x1440 desktop, 768x1080 lowPower
-    const mapScale = highRes ? 1 : 2 / 3;    // 768x1080 desktop, 512x720 lowPower
+    const family = spec.korean ? F_KO : F_POSTER;
+    const weight = spec.korean ? "700" : "400";
+    const rows = posterRows(spec.title, spec.korean);
+    const top = 132;
+    const areaH = art.shape === "bar" ? 640 : 690;
+    const gap = 26;
 
-    const albedoCanvas = document.createElement("canvas");
-    albedoCanvas.width = Math.round(BASE_W * albedoScale);
-    albedoCanvas.height = Math.round(BASE_H * albedoScale);
-    const actx = albedoCanvas.getContext("2d");
-    actx.scale(albedoScale, albedoScale);
+    S.a.save();
+    const metrics = rows.map((row) => {
+        S.a.font = `${weight} 100px ${family}`;
+        const m = S.a.measureText(row);
+        const size = Math.min(520, (100 * CW) / Math.max(1, m.width));
+        return { row, size, cap: (m.actualBoundingBoxAscent / 100) * size };
+    });
+    S.a.restore();
+    const capSum = metrics.reduce((s, m) => s + m.cap, 0);
+    const k = Math.min(1, (areaH - gap * (rows.length - 1)) / capSum);
+    metrics.forEach((m) => {
+        m.size *= k;
+        m.cap *= k;
+    });
 
-    const bumpCanvas = document.createElement("canvas");
-    bumpCanvas.width = Math.round(BASE_W * mapScale);
-    bumpCanvas.height = Math.round(BASE_H * mapScale);
-    const bctx = bumpCanvas.getContext("2d");
-    bctx.scale(mapScale, mapScale);
-
-    const roughCanvas = document.createElement("canvas");
-    roughCanvas.width = Math.round(BASE_W * mapScale);
-    roughCanvas.height = Math.round(BASE_H * mapScale);
-    const rctx = roughCanvas.getContext("2d");
-    rctx.scale(mapScale, mapScale);
-
-    const tiles = getWeaveTiles();
-
-    // 1. Base matte mineral buckram bookcloth
-    const bgGrad = actx.createLinearGradient(0, 0, BASE_W * 0.78, BASE_H);
-    bgGrad.addColorStop(0, stock.top);
-    bgGrad.addColorStop(0.46, stock.mid);
-    bgGrad.addColorStop(1, stock.deep);
-    actx.fillStyle = bgGrad;
-    actx.fillRect(0, 0, BASE_W, BASE_H);
-
-    // Subtle gallery top-center falloff
-    const softSpot = actx.createRadialGradient(OPTICAL_CX, 460, 40, OPTICAL_CX, 560, 560);
-    softSpot.addColorStop(0, "rgba(255, 255, 255, 0.055)");
-    softSpot.addColorStop(0.65, "rgba(255, 255, 255, 0.012)");
-    softSpot.addColorStop(1, "rgba(0, 0, 0, 0.24)");
-    actx.fillStyle = softSpot;
-    actx.fillRect(0, 0, BASE_W, BASE_H);
-
-    // Tile fine woven buckram grain across albedo, bump, and roughness/metalness
-    actx.fillStyle = actx.createPattern(tiles.albedoTile, "repeat");
-    actx.fillRect(0, 0, BASE_W, BASE_H);
-
-    bctx.fillStyle = bctx.createPattern(tiles.bumpTile, "repeat");
-    bctx.fillRect(0, 0, BASE_W, BASE_H);
-
-    rctx.fillStyle = rctx.createPattern(tiles.roughTile, "repeat");
-    rctx.fillRect(0, 0, BASE_W, BASE_H);
-
-    // 2. Hardcover French Hinge Groove (left binding crease)
-    const hingeGrad = actx.createLinearGradient(HINGE_X - 10, 0, HINGE_X + 12, 0);
-    hingeGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
-    hingeGrad.addColorStop(0.32, "rgba(0, 0, 0, 0.62)");
-    hingeGrad.addColorStop(0.55, "rgba(0, 0, 0, 0.78)");
-    hingeGrad.addColorStop(0.76, "rgba(255, 255, 255, 0.10)");
-    hingeGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-    actx.fillStyle = hingeGrad;
-    actx.fillRect(HINGE_X - 10, 0, 22, BASE_H);
-
-    const hingeBump = bctx.createLinearGradient(HINGE_X - 9, 0, HINGE_X + 10, 0);
-    hingeBump.addColorStop(0, "#808080");
-    hingeBump.addColorStop(0.42, "#1A1A1A");
-    hingeBump.addColorStop(0.62, "#242424");
-    hingeBump.addColorStop(0.82, "#A6A6A6");
-    hingeBump.addColorStop(1, "#808080");
-    bctx.fillStyle = hingeBump;
-    bctx.fillRect(HINGE_X - 9, 0, 19, BASE_H);
-
-    rctx.fillStyle = "rgb(0, 168, 28)";
-    rctx.fillRect(HINGE_X - 4, 0, 9, BASE_H);
-
-    // Subtle edge bevel shading along perimeter of board
-    const edgeShade = actx.createLinearGradient(BASE_W - 22, 0, BASE_W, 0);
-    edgeShade.addColorStop(0, "rgba(0, 0, 0, 0)");
-    edgeShade.addColorStop(1, "rgba(0, 0, 0, 0.36)");
-    actx.fillStyle = edgeShade;
-    actx.fillRect(BASE_W - 22, 0, 22, BASE_H);
-
-    // 3. Architectural Foil Border & Blind-Debossed Outer Frame
-    const pen = createMultiChannelPen(actx, bctx, rctx, stock);
-    const frameL = 72;
-    const frameR = BASE_W - 44;
-    const frameT = 40;
-    const frameB = BASE_H - 40;
-    const frameW = frameR - frameL;
-    const frameH = frameB - frameT;
-
-    // Outer blind-debossed framing channel
-    pen.stroke((c) => c.rect(frameL - 8, frameT - 8, frameW + 16, frameH + 16), "deboss", 2.2);
-    // Primary silver hairline rule
-    pen.stroke((c) => c.rect(frameL, frameT, frameW, frameH), "secondary", 1.35);
-    // Fine inner archival rule
-    pen.stroke((c) => c.rect(frameL + 10, frameT + 10, frameW - 20, frameH - 20), "fine", 0.8);
-
-    // Precision Swiss mitered foil corner L-brackets
-    const bracketLen = 20;
-    pen.stroke((c) => {
-        const corners = [
-            [frameL, frameT, 1, 1],
-            [frameR, frameT, -1, 1],
-            [frameL, frameB, 1, -1],
-            [frameR, frameB, -1, -1],
-        ];
-        for (const [x, y, dx, dy] of corners) {
-            c.moveTo(x, y + dy * bracketLen);
-            c.lineTo(x, y);
-            c.lineTo(x + dx * bracketLen, y);
-        }
-    }, "primary", 2.2);
-
-    // 4. Top Archival Header (Edition / Volume + single micro crimson dot)
-    pen.dot(OPTICAL_CX, 84, 4.5, "crimson");
-
-    const isRomanEdition = /^[IVX]+$/.test(entry.edition);
-    const headerLabel = isRomanEdition
-        ? `WON ARCHIVE  ·  EDITION ${entry.edition}  ·  VOL. ${spec.volumeNo}`
-        : `WON ARCHIVE  ·  VOL. ${spec.volumeNo}  ·  ${entry.project.year}`;
-
-    const drawFoilText = (text, x, y, font, tracking, tier = "primary") => {
-        const foilFill = tier === "primary"
-            ? makeFoilGradient(actx, x - 220, y - 40, x + 220, y + 40, stock, 1)
-            : tier === "secondary"
-                ? stock.foilDim
-                : "rgba(226, 230, 238, 0.72)";
-
-        actx.save();
-        actx.font = font;
-        actx.textAlign = "center";
-        actx.textBaseline = "middle";
-        // Subtle blind-deboss drop edge under title foil
-        if (tier === "primary") {
-            actx.fillStyle = "rgba(0, 0, 0, 0.52)";
-            drawTrackedText(actx, text, x, y + 1.6, tracking);
-        }
-        actx.fillStyle = foilFill;
-        drawTrackedText(actx, text, x, y, tracking);
-        actx.restore();
-
-        bctx.save();
-        bctx.font = font;
-        bctx.textAlign = "center";
-        bctx.textBaseline = "middle";
-        bctx.fillStyle = tier === "primary" ? "#C8C8C8" : "#A2A2A2";
-        drawTrackedText(bctx, text, x, y, tracking);
-        bctx.restore();
-
-        rctx.save();
-        rctx.font = font;
-        rctx.textAlign = "center";
-        rctx.textBaseline = "middle";
-        rctx.fillStyle = tier === "primary" ? "rgb(0, 48, 238)" : "rgb(0, 74, 204)";
-        drawTrackedText(rctx, text, x, y, tracking);
-        rctx.restore();
-    };
-
-    const maxHeaderW = frameW - 64;
-    actx.font = '500 15px "Jost", "IBM Plex Sans KR", sans-serif';
-    const fittedHeader = fitTrackedOrPlain(actx, headerLabel.toUpperCase(), maxHeaderW, 3.2);
-    drawFoilText(fittedHeader.text, OPTICAL_CX, 118, '500 15px "Jost", "IBM Plex Sans KR", sans-serif', fittedHeader.tracking, "secondary");
-
-    pen.stroke((c) => {
-        c.moveTo(OPTICAL_CX - 96, 144);
-        c.lineTo(OPTICAL_CX + 96, 144);
-    }, "fine", 1.0);
-
-    // 5. Editorial Cormorant Garamond / IBM Plex Sans KR Title & Italic Subtitle
-    const title = entry.project.title || entry.project.name;
-    const isKo = hasKorean(title);
-    const maxTitleW = frameW - 88;
-    const titleFamily = isKo
-        ? '"IBM Plex Sans KR", "Jost", sans-serif'
-        : '"Cormorant Garamond", Georgia, serif';
-    let fontSize = isKo ? 64 : 82;
-    actx.font = `${isKo ? "500" : "400"} ${fontSize}px ${titleFamily}`;
-    let lines = [title];
-    if (actx.measureText(title).width > maxTitleW) {
-        while (actx.measureText(title).width > maxTitleW && fontSize > 52) {
-            fontSize -= 4;
-            actx.font = `${isKo ? "500" : "400"} ${fontSize}px ${titleFamily}`;
-        }
-        if (actx.measureText(title).width > maxTitleW) {
-            fontSize = isKo ? 50 : 58;
-            actx.font = `${isKo ? "500" : "400"} ${fontSize}px ${titleFamily}`;
-            lines = wrapTitleLines(actx, title, maxTitleW);
-            while (lines.some((ln) => actx.measureText(ln).width > maxTitleW) && fontSize > 36) {
-                fontSize -= 3;
-                actx.font = `${isKo ? "500" : "400"} ${fontSize}px ${titleFamily}`;
-            }
-        }
-    }
-
-    const titleFont = `${isKo ? "500" : "400"} ${fontSize}px ${titleFamily}`;
-    if (lines.length === 1) {
-        drawFoilText(lines[0], OPTICAL_CX, 214, titleFont, 0, "primary");
-    } else {
-        drawFoilText(lines[0], OPTICAL_CX, 194, titleFont, 0, "primary");
-        drawFoilText(lines[1], OPTICAL_CX, 194 + fontSize * 0.96, titleFont, 0, "primary");
-    }
-
-    const subY = lines.length === 1 ? 276 : 296;
-    const subFont = 'italic 400 26px "Cormorant Garamond", "IBM Plex Sans KR", Georgia, serif';
-    actx.font = subFont;
-    let sub = entry.subtitle || "";
-    while (sub.length > 10 && actx.measureText(sub).width > frameW - 96) {
-        sub = `${sub.slice(0, -2)}…`;
-    }
-    drawFoilText(sub, OPTICAL_CX, subY, subFont, 0, "subtitle");
-
-    // 6. Centerpiece Blind-Debossed Plate + Bespoke Architectural / Optical Foil Emblem
-    const emblemY = 594;
-    drawDebossedPlate(actx, bctx, rctx, spec, OPTICAL_CX, emblemY);
-    const drawArchetype = ARCHETYPE_DRAWERS[spec.archetype] || drawResonanceVessel;
-    drawArchetype(pen, OPTICAL_CX, emblemY, spec);
-
-    // 7. Bottom Archival Colophon Plate
-    pen.stroke((c) => {
-        c.moveTo(frameL + 44, 886);
-        c.lineTo(frameR - 44, 886);
-    }, "secondary", 1.15);
-    pen.stroke((c) => {
-        c.moveTo(frameL + 44, 892);
-        c.lineTo(frameR - 44, 892);
-    }, "deboss", 1.0);
-
-    const metaFont = '500 15px "Jost", "IBM Plex Sans KR", sans-serif';
-    const metaRaw = `${formatDate(entry.project.date)}  ·  ${(entry.project.genre || "APP").toUpperCase()}  ·  ${platformLabel(entry.project).toUpperCase()}`;
-    actx.font = metaFont;
-    const fittedMeta = fitTrackedOrPlain(actx, metaRaw, frameW - 76, 2.2);
-    drawFoilText(fittedMeta.text, OPTICAL_CX, 934, metaFont, fittedMeta.tracking, "subtitle");
-
-    const colophonFont = '500 13px "Jost", sans-serif';
-    const colophonRaw = `WON-SPACE.COM  ·  CATALOG ${entry.catalogNo}`;
-    actx.font = colophonFont;
-    const fittedColophon = fitTrackedOrPlain(actx, colophonRaw, frameW - 76, 2.6);
-    drawFoilText(fittedColophon.text, OPTICAL_CX, 974, colophonFont, fittedColophon.tracking, "secondary");
-
-    return {
-        spec,
-        albedoUrl: albedoCanvas.toDataURL("image/png"),
-        bumpUrl: bumpCanvas.toDataURL("image/png"),
-        roughMetalUrl: roughCanvas.toDataURL("image/png"),
-    };
-}
-
-// ---------- Collector's Edition Spine PBR Map Generator ----------
-
-export function renderSpineMaps(entry, { highRes = true } = {}) {
-    const spec = getCoverSpec(entry);
-    const { stock } = spec;
-    const sw = 160;
-    const sh = 1536;
-    const scale = highRes ? 1 : 0.75;
-
-    const albedoCanvas = document.createElement("canvas");
-    albedoCanvas.width = Math.round(sw * scale);
-    albedoCanvas.height = Math.round(sh * scale);
-    const actx = albedoCanvas.getContext("2d");
-    actx.scale(scale, scale);
-
-    const bumpCanvas = document.createElement("canvas");
-    bumpCanvas.width = Math.round(sw * scale);
-    bumpCanvas.height = Math.round(sh * scale);
-    const bctx = bumpCanvas.getContext("2d");
-    bctx.scale(scale, scale);
-
-    const roughCanvas = document.createElement("canvas");
-    roughCanvas.width = Math.round(sw * scale);
-    roughCanvas.height = Math.round(sh * scale);
-    const rctx = roughCanvas.getContext("2d");
-    rctx.scale(scale, scale);
-
-    const tiles = getWeaveTiles();
-
-    // Gently rounded spine cloth shading matching volume stock
-    const grad = actx.createLinearGradient(0, 0, sw, 0);
-    grad.addColorStop(0, stock.deep);
-    grad.addColorStop(0.24, stock.mid);
-    grad.addColorStop(0.5, stock.spineMid);
-    grad.addColorStop(0.76, stock.mid);
-    grad.addColorStop(1, stock.deep);
-    actx.fillStyle = grad;
-    actx.fillRect(0, 0, sw, sh);
-
-    actx.fillStyle = actx.createPattern(tiles.albedoTile, "repeat");
-    actx.fillRect(0, 0, sw, sh);
-
-    bctx.fillStyle = bctx.createPattern(tiles.bumpTile, "repeat");
-    bctx.fillRect(0, 0, sw, sh);
-
-    rctx.fillStyle = rctx.createPattern(tiles.roughTile, "repeat");
-    rctx.fillRect(0, 0, sw, sh);
-
-    const foilBar = (y, h, color, bumpVal, roughVal) => {
-        actx.fillStyle = color;
-        actx.fillRect(20, y, sw - 40, h);
-        bctx.fillStyle = bumpVal;
-        bctx.fillRect(20, y, sw - 40, h);
-        rctx.fillStyle = roughVal;
-        rctx.fillRect(20, y, sw - 40, h);
-    };
-
-    // Headband silver rules & crimson archival marker
-    foilBar(62, 2.5, stock.foilLight, "#C4C4C4", "rgb(0, 50, 236)");
-    foilBar(72, 1.2, stock.foilDim, "#A2A2A2", "rgb(0, 74, 206)");
-    foilBar(92, 6, CRIMSON, "#B4B4B4", "rgb(0, 86, 38)");
-
-    // Top imprint "WON"
-    const drawSpineLabel = (text, x, y, font, tracking, color, isFoil = true) => {
-        actx.save();
-        actx.font = font;
-        actx.textAlign = "center";
-        actx.textBaseline = "middle";
-        actx.fillStyle = color;
-        drawTrackedText(actx, text, x, y, tracking);
-        actx.restore();
-
-        bctx.save();
-        bctx.font = font;
-        bctx.textAlign = "center";
-        bctx.textBaseline = "middle";
-        bctx.fillStyle = isFoil ? "#C6C6C6" : "#A2A2A2";
-        drawTrackedText(bctx, text, x, y, tracking);
-        bctx.restore();
-
-        rctx.save();
-        rctx.font = font;
-        rctx.textAlign = "center";
-        rctx.textBaseline = "middle";
-        rctx.fillStyle = isFoil ? "rgb(0, 48, 238)" : "rgb(0, 82, 196)";
-        drawTrackedText(rctx, text, x, y, tracking);
-        rctx.restore();
-    };
-
-    drawSpineLabel("WON", sw / 2, 134, '500 18px "Jost", sans-serif', 4, stock.foilLight, true);
-    foilBar(166, 1.2, stock.foilDim, "#9E9E9E", "rgb(0, 86, 196)");
-
-    // Vertical centered editorial spine title (reads top-to-bottom like Taschen / Criterion monographs)
-    const title = entry.project.title || entry.project.name;
-    const isKo = hasKorean(title);
-    const titleFamily = isKo
-        ? '"IBM Plex Sans KR", "Jost", sans-serif'
-        : '"Cormorant Garamond", Georgia, serif';
-    let titleSize = isKo ? 36 : 44;
-    const maxSpineTextW = 920;
-    actx.font = `${isKo ? "500" : "400"} ${titleSize}px ${titleFamily}`;
-    while (actx.measureText(title).width > maxSpineTextW && titleSize > 26) {
-        titleSize -= 2;
-        actx.font = `${isKo ? "500" : "400"} ${titleSize}px ${titleFamily}`;
-    }
-    const spineTitleFont = `${isKo ? "500" : "400"} ${titleSize}px ${titleFamily}`;
-
-    const drawVerticalTitle = (ctx, fillStyle) => {
-        ctx.save();
-        ctx.translate(sw / 2, 710);
-        ctx.rotate(Math.PI / 2);
-        ctx.font = spineTitleFont;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = fillStyle;
-        ctx.fillText(title, 0, 0);
-        ctx.restore();
-    };
-
-    drawVerticalTitle(actx, stock.foilLight);
-    drawVerticalTitle(bctx, "#C8C8C8");
-    drawVerticalTitle(rctx, "rgb(0, 48, 238)");
-
-    // Bottom collector's volume numbering colophon box & year
-    foilBar(1254, 1.2, stock.foilDim, "#9E9E9E", "rgb(0, 86, 196)");
-
-    const drawColophonBox = (ctx, style, lw) => {
-        ctx.save();
-        ctx.strokeStyle = style;
-        ctx.lineWidth = lw;
-        ctx.strokeRect(34, 1292, sw - 68, 76);
-        ctx.restore();
-    };
-    drawColophonBox(actx, stock.foilDim, 1.6);
-    drawColophonBox(bctx, "#B6B6B6", 1.8);
-    drawColophonBox(rctx, "rgb(0, 56, 224)", 2.0);
-
-    drawSpineLabel("VOL.", sw / 2, 1314, '500 13px "Jost", sans-serif', 3, stock.foilDim, false);
-    drawSpineLabel(spec.volumeNo, sw / 2, 1346, '400 30px "Cormorant Garamond", Georgia, serif', 1, stock.foilLight, true);
-    drawSpineLabel(String(entry.project.year), sw / 2, 1406, '500 16px "Jost", sans-serif', 3, stock.foilDim, false);
-
-    foilBar(1454, 1.2, stock.foilDim, "#A2A2A2", "rgb(0, 74, 206)");
-    foilBar(1464, 2.5, stock.foilLight, "#C4C4C4", "rgb(0, 50, 236)");
-
-    return {
-        albedoUrl: albedoCanvas.toDataURL("image/png"),
-        bumpUrl: bumpCanvas.toDataURL("image/png"),
-        roughMetalUrl: roughCanvas.toDataURL("image/png"),
-    };
-}
-
-// ---------- Monochrome Editorial SVG Emblem for No-WebGL Fallback Cards ----------
-
-export function createFallbackEmblemSvg(entry) {
-    const spec = getCoverSpec(entry);
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 120 120");
-    svg.setAttribute("width", "104");
-    svg.setAttribute("height", "104");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("class", "fallback-emblem-svg");
-
-    const add = (tag, attrs) => {
-        const el = document.createElementNS(ns, tag);
-        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-        svg.appendChild(el);
-    };
-
-    const foil = spec.stock.foilLight;
-    const dim = "rgba(232, 235, 242, 0.36)";
-    const fine = "rgba(232, 235, 242, 0.16)";
-
-    if (spec.archetype === "optical_aperture") {
-        add("rect", { x: 14, y: 24, width: 92, height: 72, fill: "none", stroke: fine, "stroke-width": 0.9 });
-        add("circle", { cx: 60, cy: 60, r: 42, fill: "none", stroke: dim, "stroke-width": 1 });
-        add("circle", { cx: 60, cy: 60, r: 30, fill: "none", stroke: foil, "stroke-width": 1.1 });
-        for (let i = 0; i < 8; i += 1) {
-            const a1 = (i / 8) * Math.PI * 2;
-            const a2 = ((i + 2.35) / 8) * Math.PI * 2;
-            add("line", {
-                x1: (60 + Math.cos(a1) * 30).toFixed(1),
-                y1: (60 + Math.sin(a1) * 30).toFixed(1),
-                x2: (60 + Math.cos(a2) * 30).toFixed(1),
-                y2: (60 + Math.sin(a2) * 30).toFixed(1),
-                stroke: foil,
-                "stroke-width": 0.95,
+    const rowW = Math.max(...metrics.map((m) => measure(S, m.row, `${weight} ${m.size}px ${family}`)));
+    const discR = 196;
+    const discX = Math.min(R - 70, L + rowW + discR * 0.42);
+    const discY = top + metrics[0].cap + gap / 2 + (metrics.length > 1 ? 0 : 150);
+    const drawShape = () => {
+        if (art.shape === "disc") {
+            const mat = stock.light
+                ? { color: risoInk(S.a, stock.spot), blend: "multiply", rough: 0.62, metal: 0 }
+                : { color: risoInk(S.a, stock.spot), rough: 0.7, metal: 0 };
+            paint(S, mat, (c) => {
+                c.beginPath();
+                c.arc(discX, discY, discR, 0, Math.PI * 2);
+                c.fill();
+            });
+        } else if (art.shape === "half") {
+            paint(S, { color: risoInk(S.a, INK), rough: 0.7, metal: 0 }, (c) => {
+                c.beginPath();
+                c.arc(BW, 660, 300, 0, Math.PI * 2);
+                c.fill();
             });
         }
-        add("circle", { cx: 60, cy: 60, r: 2.3, fill: CRIMSON });
-    } else if (spec.archetype === "isometric_terminal") {
-        add("rect", { x: 14, y: 14, width: 92, height: 92, fill: "none", stroke: fine, "stroke-width": 0.8 });
-        add("polygon", { points: "60,18 96,39 96,81 60,102 24,81 24,39", fill: "none", stroke: foil, "stroke-width": 1.2 });
-        add("polygon", { points: "60,36 81,48 81,72 60,84 39,72 39,48", fill: "none", stroke: dim, "stroke-width": 0.95 });
-        add("line", { x1: 60, y1: 60, x2: 96, y2: 39, stroke: foil, "stroke-width": 1 });
-        add("line", { x1: 60, y1: 60, x2: 24, y2: 39, stroke: foil, "stroke-width": 1 });
-        add("line", { x1: 60, y1: 60, x2: 60, y2: 102, stroke: foil, "stroke-width": 1 });
-        add("circle", { cx: 81, cy: 48, r: 2.3, fill: CRIMSON });
-    } else if (spec.archetype === "celestial_astrolabe") {
-        add("circle", { cx: 60, cy: 60, r: 44, fill: "none", stroke: foil, "stroke-width": 1.1 });
-        add("circle", { cx: 67, cy: 56, r: 32, fill: "none", stroke: dim, "stroke-width": 0.95 });
-        add("polygon", { points: "60,26 65,55 94,60 65,65 60,94 55,65 26,60 55,55", fill: "none", stroke: foil, "stroke-width": 1.05 });
-        add("circle", { cx: 60, cy: 16, r: 2.3, fill: CRIMSON });
-    } else if (spec.archetype === "architectural_tower") {
-        add("line", { x1: 60, y1: 14, x2: 60, y2: 106, stroke: fine, "stroke-width": 0.9 });
-        const rects = [[24, 86, 72, 16], [28, 68, 60, 16], [34, 50, 52, 16], [40, 32, 40, 16], [48, 20, 24, 12]];
-        rects.forEach(([x, y, w, h], idx) => {
-            add("rect", { x, y, width: w, height: h, fill: "none", stroke: idx === 0 || idx === 4 ? foil : dim, "stroke-width": 1 });
+    };
+
+    if (!stock.light) drawShape();
+    let y = top;
+    for (const m of metrics) {
+        y += m.cap;
+        text(S, fg, m.row, L - m.size * 0.012, y, { font: `${weight} ${m.size}px ${family}` });
+        y += gap;
+    }
+    if (stock.light) drawShape();
+    if (art.shape === "bar") {
+        paint(S, mGloss(stock.spot), (c) => c.fillRect(L, y + 6, 236, 22));
+        y += 62;
+    }
+    if (art.shape !== "disc" && art.shape !== "half") {
+        // Tone-on-tone echo of the title fills the remaining sheet, like a stacked type poster
+        const echo = mInk(mixHex(stock.cloth, stock.fg, stock.light ? 0.1 : 0.13));
+        for (let i = 0; i < 6; i += 1) {
+            const m = metrics[i % metrics.length];
+            if (y + m.cap > 856) break;
+            y += m.cap;
+            text(S, echo, m.row, L - m.size * 0.012, y, { font: `${weight} ${m.size}px ${family}` });
+            y += gap;
+        }
+    }
+
+    subtitleLine(S, spec, fg, L, 906, CW, { size: 30 });
+    rule(930, 2);
+    text(S, fg, spec.date, L, 966, { font: smallCaps(15, 600), track: 2.6 });
+    text(S, fg, clipText(S, spec.genre, smallCaps(15, 600), 250, 2.6), CX, 966, { font: smallCaps(15, 600), track: 2.6, align: "center" });
+    text(S, fg, spec.platform, R, 966, { font: smallCaps(15, 600), track: 2.6, align: "right" });
+    text(S, mInk(stock.dim), "WON-SPACE.COM", L, 1002, { font: smallCaps(13, 500), track: 3 });
+    text(S, mInk(stock.dim), `CATALOG ${spec.catalogNo}`, R, 1002, { font: smallCaps(13, 500), track: 3, align: "right" });
+}
+
+// ---------- Archetype 2: colour-field / Bauhaus composition ----------
+
+function drawField(S, spec) {
+    const { stock, art, seed } = spec;
+    const rand = mulberry32(seed);
+    const fg = mInk(stock.fg);
+    const dim = mInk(stock.dim);
+    const A = mInk(stock.a);
+    const B = mInk(stock.b);
+    const Cc = mInk(stock.c || stock.b);
+    const spot = mInk(stock.spot);
+    const circle = (mat, x, y, r) => paint(S, mat, (c) => {
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+    });
+    const poly = (mat, pts) => paint(S, mat, (c) => {
+        c.beginPath();
+        pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+        c.closePath();
+        c.fill();
+    });
+    const rect = (mat, x, y, w, h) => paint(S, mat, (c) => c.fillRect(x, y, w, h));
+
+    if (art.comp === "tower") {
+        // Title up top, a stack of building blocks below
+        text(S, dim, "WON ARCHIVE", L, 78, { font: smallCaps(15, 600), track: 3.4 });
+        text(S, dim, `${spec.editionLabel}  ·  VOL. ${spec.volumeNo}`, R, 78, { font: smallCaps(15, 500), track: 3, align: "right" });
+        const words = spec.title.split(/\s+/);
+        const face = titleFace(spec, "grot");
+        const longest = words.reduce((p, c) => (c.length > p.length ? c : p), "");
+        const size = fitSize(S, longest, face.weight, face.family, CW, 108, 54);
+        words.slice(0, 3).forEach((w, i) => {
+            text(S, fg, w, L - 4, 196 + i * size * 0.98, { font: `${face.weight} ${size}px ${face.family}` });
         });
-        add("circle", { cx: 60, cy: 14, r: 2.3, fill: CRIMSON });
-    } else if (spec.archetype === "tactical_bastion") {
+        const base = 900;
+        rect(A, CX - 226, base - 46, 452, 46);
+        rect(Cc, CX - 176, base - 206, 78, 160);
+        rect(Cc, CX + 98, base - 206, 78, 160);
+        rect(B, CX - 196, base - 262, 392, 56);
+        rect(Cc, CX + 62, base - 362, 100, 100);
+        circle(spot, CX + 112, base - 404, 42);
+        // Dome with two ears: the resident of the tower
+        paint(S, A, (c) => {
+            c.beginPath();
+            c.arc(CX - 78, base - 262, 112, Math.PI, 0);
+            c.closePath();
+            c.fill();
+        });
+        poly(A, [[CX - 176, base - 316], [CX - 160, base - 408], [CX - 108, base - 362]]);
+        poly(A, [[CX + 20, base - 316], [CX + 4, base - 408], [CX - 48, base - 362]]);
+        subtitleLine(S, spec, fg, L, 960, CW);
+        footerRow(S, spec, dim, 1004);
+        return;
+    }
+
+    headerRow(S, spec, dim, 78);
+
+    if (art.comp === "duet") {
+        const c1 = [CX + 78, 392, 236];
+        const c2 = [CX - 128, 566, 158];
+        circle(A, ...c1);
+        circle(B, ...c2);
+        S.a.save();
+        S.a.beginPath();
+        S.a.arc(...c1, 0, Math.PI * 2);
+        S.a.clip();
+        if (S.r) {
+            S.r.save();
+            S.r.beginPath();
+            S.r.arc(...c1, 0, Math.PI * 2);
+            S.r.clip();
+        }
+        circle(mGloss(stock.spot), ...c2);
+        S.a.restore();
+        if (S.r) S.r.restore();
+    } else if (art.comp === "sun") {
+        circle(spot, CX, 470, 196);
+        rect(A, 0, 520, BW, 250);
+        [0, 1, 2].forEach((i) => rect(mInk(stock.cloth), 0, 580 + i * 62, BW, 10 + i * 6));
+    } else if (art.comp === "halo") {
+        [300, 236, 172].forEach((r, i) => paint(S, mInk(i === 1 ? stock.b : stock.a, i === 0 ? 0.22 : i === 1 ? 1 : 1), (c) => {
+            c.beginPath();
+            c.arc(CX, 440, r, 0, Math.PI * 2);
+            c.fill();
+        }));
+        circle(mInk(stock.cloth), CX + 54, 410, 150);
+        circle(spot, CX - 196, 250, 14);
+    } else if (art.comp === "rings") {
+        const inks = [stock.a, stock.cloth, stock.spot, stock.cloth, stock.b, stock.cloth, stock.a];
+        inks.forEach((color, i) => paint(S, mInk(color), (c) => {
+            c.beginPath();
+            c.arc(CX, 742, 318 - i * 44, Math.PI, 0);
+            c.closePath();
+            c.fill();
+        }));
+    } else if (art.comp === "quarters") {
+        const cell = CW / 3;
+        const palette = [stock.a, stock.b, stock.c || stock.a, stock.spot];
+        for (let row = 0; row < 3; row += 1) {
+            for (let col = 0; col < 3; col += 1) {
+                const x = L + col * cell;
+                const y = 122 + row * cell;
+                const color = palette[Math.floor(rand() * palette.length)];
+                const kind = Math.floor(rand() * 4);
+                const corner = Math.floor(rand() * 4);
+                paint(S, mInk(color), (c) => {
+                    c.save();
+                    c.beginPath();
+                    c.rect(x, y, cell, cell);
+                    c.clip();
+                    c.beginPath();
+                    if (kind === 0) {
+                        c.arc(x + cell / 2, y + cell / 2, cell / 2, 0, Math.PI * 2);
+                    } else if (kind === 3) {
+                        c.arc(x + cell / 2, y + (corner % 2 ? 0 : cell), cell / 2, 0, Math.PI * 2);
+                    } else {
+                        c.arc(x + (corner % 2 ? cell : 0), y + (corner > 1 ? cell : 0), cell, 0, Math.PI * 2);
+                    }
+                    c.fill();
+                    c.restore();
+                });
+            }
+        }
+    } else if (art.comp === "stairs") {
+        const n = 5;
+        const bw = 104;
+        const gapX = (CW - n * bw) / (n - 1);
+        for (let i = 0; i < n; i += 1) {
+            const h = 130 + i * 112 + Math.round((rand() - 0.5) * 40);
+            rect(i === n - 1 ? spot : i % 2 ? B : A, L + i * (bw + gapX), 760 - h, bw, h);
+        }
+        rect(fg, L, 772, CW, 3);
+    } else if (art.comp === "peaks") {
+        poly(B, [[L - 40, 760], [CX - 90, 250], [CX + 150, 760]]);
+        poly(A, [[CX - 150, 760], [CX + 110, 150], [R + 60, 760]]);
+        poly(mGloss(stock.spot), [[CX - 40, 760], [CX + 76, 470], [CX + 200, 760]]);
+    } else if (art.comp === "star") {
+        const cy = 452;
+        const rays = 24;
+        paint(S, mInk("#FFFFFF", 0.055), (c) => {
+            for (let i = 0; i < rays; i += 2) {
+                const a0 = (i / rays) * Math.PI * 2;
+                const a1 = ((i + 1) / rays) * Math.PI * 2;
+                c.beginPath();
+                c.moveTo(CX, cy);
+                c.lineTo(CX + Math.cos(a0) * 1400, cy + Math.sin(a0) * 1400);
+                c.lineTo(CX + Math.cos(a1) * 1400, cy + Math.sin(a1) * 1400);
+                c.closePath();
+                c.fill();
+            }
+        });
         const pts = [];
         for (let i = 0; i < 16; i += 1) {
             const a = -Math.PI / 2 + (i / 16) * Math.PI * 2;
-            const r = i % 2 === 0 ? 44 : 28;
-            pts.push(`${(60 + Math.cos(a) * r).toFixed(1)},${(60 + Math.sin(a) * r).toFixed(1)}`);
+            const r = i % 2 === 0 ? (i % 4 === 0 ? 292 : 206) : 84;
+            pts.push([CX + Math.cos(a) * r, cy + Math.sin(a) * r]);
         }
-        add("polygon", { points: pts.join(" "), fill: "none", stroke: foil, "stroke-width": 1.1 });
-        add("circle", { cx: 60, cy: 60, r: 16, fill: "none", stroke: dim, "stroke-width": 0.9 });
-        add("circle", { cx: 60, cy: 60, r: 2.3, fill: CRIMSON });
-    } else if (spec.archetype === "precision_waveform") {
-        add("rect", { x: 14, y: 20, width: 92, height: 80, fill: "none", stroke: fine, "stroke-width": 0.8 });
-        add("path", { d: "M16 78 C34 42, 52 88, 72 48 C84 26, 94 42, 104 34", fill: "none", stroke: foil, "stroke-width": 1.25 });
-        add("path", { d: "M16 66 C38 80, 66 54, 104 52", fill: "none", stroke: dim, "stroke-width": 0.9 });
-        add("circle", { cx: 78, cy: 36, r: 2.3, fill: CRIMSON });
-    } else {
-        // Default: Resonance Vessel (Vesica Piscis)
-        add("circle", { cx: 60, cy: 60, r: 44, fill: "none", stroke: fine, "stroke-width": 0.85 });
-        add("circle", { cx: 46, cy: 60, r: 30, fill: "none", stroke: foil, "stroke-width": 1.15 });
-        add("circle", { cx: 74, cy: 60, r: 30, fill: "none", stroke: foil, "stroke-width": 1.15 });
-        add("polygon", { points: "60,36 74,60 60,84 46,60", fill: "none", stroke: dim, "stroke-width": 0.95 });
-        add("circle", { cx: 60, cy: 60, r: 2.3, fill: CRIMSON });
+        poly(mPaper(stock.a), pts);
+        circle(mGloss(stock.spot), CX, cy, 30);
+        const size = fitSize(S, spec.title.toUpperCase(), "400", F_POSTER, CW, 190, 60);
+        text(S, fg, spec.title.toUpperCase(), L - 2, 916, { font: `400 ${size}px ${F_POSTER}` });
+        text(S, dim, clipText(S, spec.subtitle.toUpperCase(), smallCaps(15, 500), CW, 2.6), L, 958, { font: smallCaps(15, 500), track: 2.6 });
+        footerRow(S, spec, dim, 1004);
+        return;
     }
 
-    return svg;
+    const block = titleBlock(S, fg, spec, art.type, L - 3, 900, CW, art.type === "serif" ? 128 : 96, 46, { up: true });
+    subtitleLine(S, spec, fg, L, block.bottom + 46, CW);
+    footerRow(S, spec, dim, 1004);
+}
+
+// ---------- Archetype 3: cloth board with a paper obi band ----------
+
+function drawObi(S, spec) {
+    const { stock, art, seed } = spec;
+    const rand = mulberry32(seed);
+    const fgCloth = stock.light ? mGloss(INK) : mFoil(SILVER);
+    const A = mInk(stock.a);
+    const bandTop = 664;
+    const bandH = 280;
+
+    text(S, fgCloth, "WON ARCHIVE", L, 78, { font: smallCaps(15, 600), track: 3.4 });
+    text(S, fgCloth, spec.year, R, 78, { font: smallCaps(15, 500), track: 3, align: "right" });
+
+    if (art.motif === "bars") {
+        // Source listing as rhythm: indented runs of code
+        let y = 132;
+        let indent = 0;
+        let row = 0;
+        const hot = 4 + Math.floor(rand() * 5);
+        while (y < bandTop - 54) {
+            indent = Math.max(0, Math.min(4, indent + Math.floor(rand() * 3) - 1));
+            let x = L + indent * 46;
+            const tokens = 1 + Math.floor(rand() * 4);
+            for (let t = 0; t < tokens && x < R - 60; t += 1) {
+                const w = Math.min(R - x, 44 + Math.floor(rand() * 190));
+                const mat = row === hot && t === 0 ? mGloss(stock.spot) : rand() > 0.72 ? mInk(stock.b) : A;
+                paint(S, mat, (c) => c.fillRect(x, y, w, 16));
+                x += w + 14;
+            }
+            y += 34;
+            row += 1;
+        }
+    } else if (art.motif === "waves") {
+        for (let i = 0; i < 9; i += 1) {
+            const y0 = 150 + i * 54;
+            paint(S, i === 5 ? mInk(stock.spot) : A, (c) => {
+                c.lineWidth = 15;
+                c.beginPath();
+                for (let x = -20; x <= BW + 20; x += 8) {
+                    const y = y0 + Math.sin(x / 62 + i * 0.7) * 17;
+                    if (x === -20) c.moveTo(x, y);
+                    else c.lineTo(x, y);
+                }
+                c.stroke();
+            });
+        }
+    } else if (art.motif === "dots") {
+        const cols = 11;
+        const step = CW / (cols - 1);
+        for (let row = 0; row < 9; row += 1) {
+            for (let col = 0; col < cols; col += 1) {
+                const d = Math.hypot(col - 7.2, row - 3.4);
+                const r = Math.max(2.5, 26 - d * 4.3);
+                const hot = col === 7 && row === 3;
+                paint(S, hot ? mGloss(stock.spot) : A, (c) => {
+                    c.beginPath();
+                    c.arc(L + col * step, 138 + row * 58, r, 0, Math.PI * 2);
+                    c.fill();
+                });
+            }
+        }
+    } else {
+        const cell = CW / 8;
+        for (let row = 0; row < 6; row += 1) {
+            for (let col = 0; col < 8; col += 1) {
+                const roll = rand();
+                if (roll < 0.42) continue;
+                const mat = roll > 0.965 ? mGloss(stock.spot) : roll > 0.8 ? mInk(stock.b) : A;
+                paint(S, mat, (c) => c.fillRect(L + col * cell + 5, 128 + row * cell + 5, cell - 10, cell - 10));
+            }
+        }
+    }
+
+    onlay(S, stock.band, 0, bandTop, BW, bandH);
+    const ink = mInk(INK);
+    const face = titleFace(spec, art.type);
+    const size = fitSize(S, spec.title, face.weight, face.family, CW - 76, art.type === "serif" ? 92 : 70, 34);
+    text(S, ink, spec.title, L, bandTop + 112, { font: `${face.weight} ${size}px ${face.family}` });
+    const subFont = art.type === "mono" ? `400 17px ${F_MONO}` : `italic 400 27px ${F_SERIF}`;
+    text(S, ink, clipText(S, spec.subtitle, subFont, CW), L, bandTop + 160, { font: subFont });
+    paint(S, ink, (c) => c.fillRect(L, bandTop + 198, CW, 2));
+    const metaFont = art.type === "mono" ? `500 15px ${F_MONO}` : smallCaps(15, 600);
+    text(S, ink, `${spec.editionLabel} · VOL. ${spec.volumeNo}`, L, bandTop + 238, { font: metaFont, track: art.type === "mono" ? 0.6 : 2.4 });
+    text(S, ink, spec.date, R, bandTop + 238, { font: metaFont, track: art.type === "mono" ? 0.6 : 2.4, align: "right" });
+    // Publisher's seal
+    paint(S, mGloss(RED), (c) => c.fillRect(R - 46, bandTop + 34, 46, 46));
+    text(S, mInk(CHALK), "W", R - 23, bandTop + 58, { font: `500 30px ${F_SERIF}`, align: "center", base: "middle" });
+
+    text(S, fgCloth, clipText(S, `${spec.genre}  ·  ${spec.platform}`, smallCaps(14, 500), CW * 0.62, 2.6), L, 1004, { font: smallCaps(14, 500), track: 2.6 });
+    text(S, fgCloth, "WON-SPACE.COM", R, 1004, { font: smallCaps(14, 500), track: 2.6, align: "right" });
+}
+
+// ---------- Archetype 4: clothbound all-over foil pattern with a pasted title label ----------
+
+function drawPattern(S, spec) {
+    const { stock, art, seed } = spec;
+    const rand = mulberry32(seed);
+    const stamp = foilFor(spec, art.foil);
+    const hotMat = mGloss(stock.spot);
+    const label = { x: CX - 206, y: 404, w: 412, h: 268 };
+    const inLabel = (x, y, pad) => x > label.x - pad && x < label.x + label.w + pad && y > label.y - pad && y < label.y + label.h + pad;
+    const motif = art.motif;
+
+    if (motif === "scallop") {
+        const r = 46;
+        for (let row = 0; row * r * 0.5 < BH + r; row += 1) {
+            const y = row * r * 0.5 + 10;
+            for (let x = (row % 2 ? r : 0) - r; x < BW + r; x += r * 2) {
+                paint(S, stamp, (c) => {
+                    c.lineWidth = 2.6;
+                    [r, r * 0.66, r * 0.33].forEach((rr) => {
+                        c.beginPath();
+                        c.arc(x, y, rr, Math.PI, 0);
+                        c.stroke();
+                    });
+                });
+            }
+        }
+    } else if (motif === "keys") {
+        const kw = 26;
+        let x = HINGE + 26;
+        let i = 0;
+        const hotKey = 9 + Math.floor(rand() * 6);
+        while (x < BW - 20) {
+            const group = i % 7;
+            const black = group !== 2 && group !== 6;
+            const h = black ? 300 + ((i * 53) % 5) * 84 : 0;
+            if (black) paint(S, i === hotKey ? hotMat : stamp, (c) => c.fillRect(x, 0, kw, h));
+            paint(S, mInk(INK, 0.5), (c) => c.fillRect(x + kw + 9, 0, 1.5, BH));
+            x += kw + 20;
+            i += 1;
+        }
+    } else {
+        const step = motif === "chevron" ? 58 : 62;
+        const cells = [];
+        let rowI = 0;
+        for (let y = 44; y < BH - 20; y += step * 0.86) {
+            for (let x = HINGE + 34 + (rowI % 2 ? step / 2 : 0); x < BW - 14; x += step) {
+                if (!inLabel(x, y, 22)) cells.push([x, y, rowI]);
+            }
+            rowI += 1;
+        }
+        const far = cells.filter(([x, y]) => y < 330 && x > CX);
+        const hot = far[Math.floor(rand() * far.length)] || cells[0];
+        for (const cell of cells) {
+            const [x, y, row] = cell;
+            const mat = cell === hot ? hotMat : stamp;
+            paint(S, mat, (c) => {
+                c.beginPath();
+                if (motif === "star") {
+                    const big = (row + Math.round(x / step)) % 3 === 0;
+                    const ro = big ? 17 : 5;
+                    if (big) {
+                        for (let i = 0; i < 8; i += 1) {
+                            const a = -Math.PI / 2 + (i / 8) * Math.PI * 2;
+                            const rr = i % 2 === 0 ? ro : ro * 0.3;
+                            const px = x + Math.cos(a) * rr;
+                            const py = y + Math.sin(a) * rr;
+                            if (i) c.lineTo(px, py);
+                            else c.moveTo(px, py);
+                        }
+                        c.closePath();
+                    } else {
+                        c.arc(x, y, cell === hot ? 9 : 3.4, 0, Math.PI * 2);
+                    }
+                    c.fill();
+                } else if (motif === "circle") {
+                    c.arc(x, y, 17, 0, Math.PI * 2);
+                    if ((row + Math.round(x / step)) % 4 === 0 || cell === hot) {
+                        c.fill();
+                    } else {
+                        c.lineWidth = 3;
+                        c.stroke();
+                    }
+                } else if (motif === "diamond") {
+                    c.moveTo(x, y - 20);
+                    c.lineTo(x + 13, y);
+                    c.lineTo(x, y + 20);
+                    c.lineTo(x - 13, y);
+                    c.closePath();
+                    c.fill();
+                } else if (motif === "triangle") {
+                    const flip = row % 2 ? -1 : 1;
+                    c.moveTo(x, y - 17 * flip);
+                    c.lineTo(x + 18, y + 14 * flip);
+                    c.lineTo(x - 18, y + 14 * flip);
+                    c.closePath();
+                    c.fill();
+                } else {
+                    c.lineWidth = 5;
+                    c.moveTo(x - 17, y + 9);
+                    c.lineTo(x, y - 9);
+                    c.lineTo(x + 17, y + 9);
+                    c.stroke();
+                }
+            });
+        }
+    }
+
+    onlay(S, stock.band, label.x, label.y, label.w, label.h);
+    const ink = mInk(INK);
+    paint(S, ink, (c) => {
+        c.lineWidth = 2;
+        c.strokeRect(label.x + 14, label.y + 14, label.w - 28, label.h - 28);
+        c.lineWidth = 1;
+        c.strokeRect(label.x + 20, label.y + 20, label.w - 40, label.h - 40);
+    });
+    text(S, ink, `WON ARCHIVE · ${spec.volumeNo}`, CX, label.y + 64, { font: smallCaps(13, 600), track: 3, align: "center" });
+    const tb = titleBlock(S, ink, spec, "serif", CX, label.y + 138, label.w - 76, 66, 30, { align: "center" });
+    const subY = tb.lines > 1 ? tb.bottom + 34 : label.y + 182;
+    const subFont = `italic 400 ${tb.lines > 1 ? 20 : 23}px ${F_SERIF}`;
+    text(S, ink, clipText(S, spec.subtitle, subFont, label.w - 84), CX, subY, { font: subFont, align: "center" });
+    if (tb.lines === 1) {
+        paint(S, mGloss(RED), (c) => {
+            c.beginPath();
+            c.arc(CX, label.y + 220, 5, 0, Math.PI * 2);
+            c.fill();
+        });
+    }
+}
+
+// ---------- Archetype 5: blind-stamped giant numeral, minimal type ----------
+
+function drawNumeral(S, spec) {
+    const { stock, art } = spec;
+    const fg = mInk(stock.fg);
+    const dim = mInk(stock.dim);
+    const num = spec.volumeNo;
+    const serif = art.type !== "grot";
+    const font = serif ? `400 860px ${F_SERIF}` : `400 700px ${F_POSTER}`;
+    // Tonal gloss numeral pressed into the board: reads through reflection, not colour
+    const tonal = stock.light
+        ? { color: "#000000", alpha: 0.085, bump: 52, rough: 0.34, metal: 0 }
+        : { color: "#FFFFFF", alpha: 0.075, bump: 52, rough: 0.3, metal: 0 };
+    text(S, tonal, num, R + 26, serif ? 1010 : 1042, { font, align: "right", track: serif ? -30 : 0 });
+
+    paint(S, mGloss(stock.spot), (c) => c.fillRect(L, 96, 58, 8));
+    const tb = titleBlock(S, fg, spec, art.type, L - 2, serif ? 196 : 184, CW, serif ? 92 : 68, 38);
+    subtitleLine(S, spec, fg, L, tb.bottom + 46, CW, { size: 26 });
+    text(S, dim, `${spec.editionLabel}  ·  ${spec.date}`, L, tb.bottom + 92, { font: smallCaps(14, 500), track: 2.6 });
+    text(S, dim, "WON ARCHIVE", L, 1004, { font: smallCaps(14, 600), track: 3.4 });
+}
+
+// ---------- Archetype 6: tipped-in riso plate ----------
+
+function drawPlate(S, spec) {
+    const { stock, art } = spec;
+    const fg = stock.light ? mGloss(INK) : mFoil(SILVER);
+    const plate = { x: CX - 214, y: 132, w: 428, h: 560 };
+    headerRow(S, spec, mInk(stock.dim), 78);
+
+    // Blind-pressed recess, then the pasted plate
+    paint(S, { color: "#000000", alpha: 0.2, bump: 60 }, (c) => c.fillRect(plate.x - 12, plate.y - 12, plate.w + 24, plate.h + 24));
+    const night = art.scene === "moon";
+    onlay(S, night ? "#1B1B22" : CHALK, plate.x, plate.y, plate.w, plate.h);
+
+    const clipAll = (fn) => {
+        const ctxs = [S.a, S.r].filter(Boolean);
+        ctxs.forEach((c) => {
+            c.save();
+            c.beginPath();
+            c.rect(plate.x, plate.y, plate.w, plate.h);
+            c.clip();
+        });
+        fn();
+        ctxs.forEach((c) => c.restore());
+    };
+    const riso = (color, alpha = 1) => ({ color: risoInk(S.a, color), blend: night ? "source-over" : "multiply", alpha, rough: 0.6, metal: 0 });
+    const disc = (mat, x, y, r) => paint(S, mat, (c) => {
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+    });
+    const px = plate.x;
+    const py = plate.y;
+    clipAll(() => {
+        if (art.scene === "moon") {
+            disc(riso(BONE), px + 232, py + 196, 112);
+            disc({ color: "#1B1B22", rough: 0.72, metal: 0 }, px + 276, py + 170, 100);
+            [0, 1, 2, 3].forEach((i) => paint(S, riso(i === 1 ? "#6E4B5E" : BONE, i === 1 ? 1 : 0.8), (c) => {
+                c.lineWidth = 9;
+                c.beginPath();
+                for (let x = px - 10; x <= px + plate.w + 10; x += 8) {
+                    const y = py + 386 + i * 40 + Math.sin(x / 44 + i) * 9;
+                    if (x === px - 10) c.moveTo(x, y);
+                    else c.lineTo(x, y);
+                }
+                c.stroke();
+            }));
+            disc(riso(RED), px + 92, py + 92, 9);
+        } else if (art.scene === "discs") {
+            disc(riso("#C9A29C"), px + 168, py + 204, 132);
+            disc(riso("#93A08D"), px + 268, py + 268, 132);
+            disc(riso(RED), px + 190, py + 362, 132);
+        } else {
+            disc(riso(RED), px + plate.w / 2, py + 250, 118);
+            paint(S, riso("#93A08D"), (c) => c.fillRect(px, py + 300, plate.w, 260));
+            paint(S, riso("#1E3A2F", 0.9), (c) => c.fillRect(px, py + 430, plate.w, 130));
+        }
+    });
+
+    const tb = titleBlock(S, fg, spec, "serif", CX, 800, CW, 82, 40, { align: "center" });
+    const subFont = `italic 400 26px ${F_SERIF}`;
+    text(S, fg, clipText(S, spec.subtitle, subFont, CW), CX, tb.bottom + 46, { font: subFont, align: "center" });
+    const meta = clipText(S, `${spec.date}  ·  ${spec.genre}`, smallCaps(14, 500), CW, 2.6);
+    text(S, mInk(stock.dim), meta, CX, 1004, { font: smallCaps(14, 500), track: 2.6, align: "center" });
+}
+
+// ---------- Archetype 7: quarter / half binding colour split ----------
+
+const SPLIT_V = 212;
+const SPLIT_H = 620;
+
+function drawSplit(S, spec) {
+    const { stock, art } = spec;
+    const ink = mInk(INK);
+    const inkDim = mInk(mixHex(INK, stock.band, 0.4));
+    const foil = stock.light ? mGloss(INK) : mFoil(SILVER);
+
+    if (art.comp === "v") {
+        // Quarter binding: cloth spine strip, paper-covered board
+        onlay(S, stock.band, SPLIT_V, 0, BW - SPLIT_V, BH);
+        const x = SPLIT_V + 44;
+        const w = R - x;
+        text(S, inkDim, `${spec.editionLabel}  ·  VOL. ${spec.volumeNo}`, x, 82, { font: smallCaps(14, 600), track: 2.8 });
+        paint(S, mGloss(RED), (c) => c.fillRect(x, 108, 46, 7));
+        const tb = titleBlock(S, ink, spec, art.type, x - 2, 208, w, art.type === "serif" ? 96 : 76, 36);
+        const subFont = `italic 400 25px ${F_SERIF}`;
+        const subLines = wrapTwo(S, spec.subtitle, subFont, w);
+        subLines.forEach((line, i) => text(S, ink, clipText(S, line, subFont, w), x, tb.bottom + 48 + i * 30, { font: subFont }));
+        text(S, mInk(stock.cloth), spec.volumeNo, R + 8, 950, { font: `400 430px ${F_SERIF}`, align: "right", track: -12 });
+        text(S, inkDim, clipText(S, `${spec.date} · ${spec.genre}`, smallCaps(13, 500), w, 2.2), x, 1004, { font: smallCaps(13, 500), track: 2.2 });
+        // Running foil line down the cloth strip
+        paint(S, foil, (c) => {
+            c.save();
+            c.translate(HINGE + 86, BH - 84);
+            c.rotate(-Math.PI / 2);
+            c.font = smallCaps(15, 600);
+            c.textBaseline = "middle";
+            drawTracked(c, "WON ARCHIVE  —  WON-SPACE.COM", 0, 0, 4, "left");
+            c.restore();
+        });
+        return;
+    }
+
+    // Half binding: cloth above, paper below, one foil ring
+    onlay(S, stock.band, 0, SPLIT_H, BW, BH - SPLIT_H);
+    text(S, foil, "WON ARCHIVE", L, 78, { font: smallCaps(15, 600), track: 3.4 });
+    text(S, foil, `VOL. ${spec.volumeNo}`, R, 78, { font: smallCaps(15, 500), track: 3, align: "right" });
+    paint(S, foil, (c) => {
+        c.lineWidth = 26;
+        c.beginPath();
+        c.arc(CX, 352, 168, 0, Math.PI * 2);
+        c.stroke();
+    });
+    paint(S, mGloss(stock.spot), (c) => {
+        c.beginPath();
+        c.arc(CX + 119, 233, 21, 0, Math.PI * 2);
+        c.fill();
+    });
+    const tb = titleBlock(S, ink, spec, art.type, L - 2, SPLIT_H + 128, CW, art.type === "serif" ? 104 : 80, 38);
+    subtitleLine(S, spec, ink, L, tb.bottom + 46, CW);
+    paint(S, ink, (c) => c.fillRect(L, 948, CW, 2));
+    text(S, ink, clipText(S, `${spec.date}  ·  ${spec.genre}`, smallCaps(14, 600), CW * 0.62, 2.4), L, 1000, { font: smallCaps(14, 600), track: 2.4 });
+    text(S, ink, spec.editionLabel, R, 1000, { font: smallCaps(14, 600), track: 2.4, align: "right" });
+}
+
+const ARCHETYPES = {
+    poster: drawPoster,
+    field: drawField,
+    obi: drawObi,
+    pattern: drawPattern,
+    numeral: drawNumeral,
+    plate: drawPlate,
+    split: drawSplit,
+};
+
+function drawCover(S, spec) {
+    layBase(S, spec);
+    (ARCHETYPES[spec.archetype] || drawField)(S, spec);
+    layHinge(S);
+}
+
+// ---------- Public renderers ----------
+
+export function renderCoverMaps(entry, { highRes = true } = {}) {
+    const spec = getCoverSpec(entry);
+    const S = makeSurface(BW, BH, highRes ? 4 / 3 : 1, highRes ? 1 : 2 / 3, true);
+    drawCover(S, spec);
+    return {
+        spec,
+        albedoUrl: S.albedo.toDataURL("image/png"),
+        bumpUrl: S.bump.toDataURL("image/png"),
+        roughMetalUrl: S.rough.toDataURL("image/png"),
+    };
+}
+
+// Flat cover artwork for the no-WebGL fallback cards (albedo only)
+export function renderCoverPreview(entry, scale = 0.6) {
+    const spec = getCoverSpec(entry);
+    const S = makeSurface(BW, BH, scale, scale, false);
+    drawCover(S, spec);
+    return S.albedo;
+}
+
+export function renderSpineMaps(entry, { highRes = true } = {}) {
+    const spec = getCoverSpec(entry);
+    const { stock, art } = spec;
+    const scale = highRes ? 1 : 0.75;
+    const S = makeSurface(SPINE_W, SPINE_H, scale, scale, true);
+    const k = SPINE_H / BH;
+    const mid = SPINE_W / 2;
+
+    layBase(S, spec);
+
+    // Zones where a paper onlay wraps round from the front board
+    let paperFrom = Infinity;
+    let paperTo = -Infinity;
+    if (spec.archetype === "obi") {
+        paperFrom = 664 * k;
+        paperTo = 944 * k;
+    } else if (spec.archetype === "split" && art.comp === "h") {
+        paperFrom = SPLIT_H * k;
+        paperTo = SPINE_H;
+    }
+    if (paperFrom < SPINE_H) onlay(S, stock.band, 0, paperFrom, SPINE_W, paperTo - paperFrom);
+
+    const clothMark = spec.wrap === "paper" || stock.light ? mInk(stock.fg) : spec.archetype === "poster" || spec.archetype === "field" ? mInk(stock.fg) : mFoil(SILVER);
+    const paperMark = mInk(INK);
+    const markAt = (y) => (y >= paperFrom && y <= paperTo ? paperMark : clothMark);
+
+    // Head: imprint + red register bar
+    text(S, markAt(120), "WON", mid, 120, { font: smallCaps(19, 600), track: 4.5, align: "center", base: "middle" });
+    paint(S, mGloss(stock.spot === INK || stock.spot === BONE ? RED : stock.spot), (c) => c.fillRect(mid - 26, 152, 52, 7));
+
+    // Title runs head-to-tail
+    const type = spec.archetype === "poster" ? "anton" : art.type || "serif";
+    const face = titleFace(spec, type);
+    const str = type === "anton" && !spec.korean ? spec.title.toUpperCase() : spec.title;
+    const track = type === "anton" ? 3 : 0;
+    const zoneTop = 230;
+    const zoneBottom = Math.min(paperFrom - 60, 1250);
+    const maxLen = zoneBottom - zoneTop;
+    const size = fitSize(S, str, face.weight, face.family, maxLen, type === "serif" ? 62 : 52, 24, track);
+    paint(S, clothMark, (c) => {
+        c.save();
+        c.translate(mid + (type === "serif" ? 2 : 0), zoneTop);
+        c.rotate(Math.PI / 2);
+        c.font = `${face.weight} ${size}px ${face.family}`;
+        c.textBaseline = "middle";
+        drawTracked(c, str, 0, 0, track, "left");
+        c.restore();
+    });
+
+    // Tail: volume number and year
+    const volY = 1404;
+    text(S, markAt(volY), spec.volumeNo, mid, volY, { font: `500 46px ${F_SERIF}`, align: "center", base: "middle" });
+    paint(S, markAt(volY), (c) => c.fillRect(mid - 26, volY - 44, 52, 2));
+    text(S, markAt(1462), spec.year, mid, 1462, { font: smallCaps(16, 500), track: 3, align: "center", base: "middle" });
+    if (spec.archetype === "obi") {
+        paint(S, mGloss(RED), (c) => c.fillRect(mid - 23, paperFrom + 48, 46, 46));
+        text(S, mInk(CHALK), "W", mid, paperFrom + 73, { font: `500 30px ${F_SERIF}`, align: "center", base: "middle" });
+    }
+
+    // Rounded-back shading
+    paint(S, mShade(0.2), (c) => {
+        c.fillRect(0, 0, 10, SPINE_H);
+        c.fillRect(SPINE_W - 10, 0, 10, SPINE_H);
+    });
+    paint(S, mShade(0.1), (c) => {
+        c.fillRect(10, 0, 12, SPINE_H);
+        c.fillRect(SPINE_W - 22, 0, 12, SPINE_H);
+    });
+
+    return {
+        albedoUrl: S.albedo.toDataURL("image/png"),
+        bumpUrl: S.bump.toDataURL("image/png"),
+        roughMetalUrl: S.rough.toDataURL("image/png"),
+    };
 }
