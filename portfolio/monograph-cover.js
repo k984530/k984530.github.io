@@ -120,9 +120,9 @@ export function ensureCoverFonts() {
         ['500 40px "IBM Plex Mono"', latin],
         ['700 40px "IBM Plex Sans KR"', "무량대수"],
     ];
-    const settle = Promise.all(specs.map(([font, text]) => document.fonts.load(font, text).catch(() => null)));
-    const timeout = new Promise((resolve) => { setTimeout(resolve, 4000); });
-    return Promise.race([settle, timeout]);
+    // Covers are first drawn immediately with fallback faces; this resolves only once the real
+    // faces have actually settled, however slow the connection, so the redraw is never skipped.
+    return Promise.all(specs.map(([font, text]) => document.fonts.load(font, text).catch(() => null)));
 }
 
 function hashString(str) {

@@ -30,7 +30,7 @@ import {
     renderCoverMaps,
     renderCoverPreview,
     renderSpineMaps,
-} from "./monograph-cover.js?v=20261201a";
+} from "./monograph-cover.js?v=20261201b";
 
 const W = window.WON;
 const heroEl = document.getElementById("hero");
