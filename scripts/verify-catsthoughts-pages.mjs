@@ -33,10 +33,10 @@ assert.match(rootIndex, /detail: "CatsThoughts\/"/);
 assert.match(rootIndex, /id6743672789/);
 assert.match(rootIndex, /com\.aly\.CatsThoughts/);
 
-assert.match(sitemap, /https:\/\/won-space\.com\/CatsThoughts\//);
-assert.match(sitemap, /https:\/\/won-space\.com\/CatsThoughts\/terms\.html/);
-assert.match(sitemap, /https:\/\/won-space\.com\/CatsThoughts\/privacy\.html/);
-assert.match(sitemap, /https:\/\/won-space\.com\/CatsThoughts\/support\.html/);
+assert.match(sitemap, /<loc>https:\/\/won-space\.com\/CatsThoughts\/<\/loc>\s*<lastmod>2026-12-02<\/lastmod>/);
+assert.match(sitemap, /<loc>https:\/\/won-space\.com\/CatsThoughts\/terms\.html<\/loc>\s*<lastmod>2026-12-02<\/lastmod>/);
+assert.match(sitemap, /<loc>https:\/\/won-space\.com\/CatsThoughts\/privacy\.html<\/loc>\s*<lastmod>2026-12-02<\/lastmod>/);
+assert.match(sitemap, /<loc>https:\/\/won-space\.com\/CatsThoughts\/support\.html<\/loc>\s*<lastmod>2026-12-02<\/lastmod>/);
 
 const pages = {
     "CatsThoughts/index.html": index,
@@ -45,36 +45,44 @@ const pages = {
     "CatsThoughts/support.html": support,
 };
 
-// Forbidden phrases (legacy v1 AI claims, false monetization/tracking/server claims, yellow/gold colors)
+// Forbidden phrases (stale 2.0.x zero-monetization claims, legacy v1 AI claims, unrelated vendors, yellow/gold colors)
 const forbiddenPatterns = [
-    { label: "AdMob mention", regex: /\bAdMob\b/i },
-    { label: "RevenueCat mention", regex: /\bRevenueCat\b/i },
-    { label: "IDFA mention", regex: /\bIDFA\b/i },
-    { label: "AppTrackingTransparency mention", regex: /AppTrackingTransparency/i },
+    { label: "Stale no-ads claim", regex: /\bno ads\b|\bno advertisements\b|무광고|(?<!강제\s)광고 없음|결제·구독·광고 없는/i },
+    { label: "Stale no-paid-IAP claim", regex: /\bno paid (?:IAP|in-app purchases?|purchases)\b|유료 인앱 결제(?:·정기구독·광고)?\s*없음|유료 인앱 결제 및 정기구독 없음/i },
+    { label: "Stale no-AD_ID / no-tracking claim", regex: /\bno AD_ID\b|\bno advertising SDKs?\b|\bno billing SDKs?\b|\bno tracking\b|광고 ID\(AD_ID\) 및 트래킹 없음/i },
+    { label: "Stale 100% free claim", regex: /\b100% free\b|100% 무료/i },
+    { label: "Stale Zero Personal Data Collection claim", regex: /Zero Personal Data Collection/i },
+    { label: "Stale 2.0.1 version or 2026-11-26 date", regex: /\b2\.0\.1\b|2026-11-26/ },
     { label: "External analytics vendor", regex: /Firebase Analytics|Google Analytics|Mixpanel|Amplitude|AppsFlyer/i },
-    { label: "Subscription renewal / restore copy", regex: /auto-renewable|자동 갱신|Pro subscription|Pro 구독|Restore Purchases|구매 복원|receipt validation|영수증 검증/i },
     { label: "Paid app model copy", regex: /one-time paid app|단일 유료 구매/i },
     { label: "Cloud sync claim", regex: /cloud sync|클라우드 동기화/i },
     { label: "Legacy v1.0 AI emotion copy", regex: /Cat Emotion Analysis|Thought Translator|alyduho984530@gmail\.com/i },
+    { label: "Stale 2.0.0 brand title copy", regex: /Cat's Thoughts 2\.0|고양이의 생각 2\.0|Back to Cat's Thoughts|subject=Cat%27s%20Thoughts/i },
     { label: "Forbidden gold/yellow color", regex: /\bgold\b|\byellow\b|#ffd700|#fee140|#f59e0b|#eab308|#facc15|#ffdf00|#ffcc00/i },
     { label: "Placeholder anchor link", regex: /href="#"/ },
     { label: "External target=_blank without rel=noopener", regex: /href="https:\/\/[^"]+"[^>]*target="_blank"(?![^>]*rel="noopener")/ },
 ];
 
 for (const [file, html] of Object.entries(pages)) {
-    // Shared bilingual, contact, effective date, and stylesheet checks
+    // Shared bilingual, contact, effective date, 2.1.0 BM, and stylesheet checks
     assert.match(html, /href="\.\.\/app-detail\.css"/, `${file}: missing ../app-detail.css`);
     assert.match(html, /id="en"\s+lang="en"/, `${file}: missing English section`);
     assert.match(html, /id="ko"\s+lang="ko"/, `${file}: missing Korean section`);
-    assert.match(html, /mailto:hello@choiwon\.dev/, `${file}: missing hello@choiwon.dev mailto`);
+    assert.match(html, /mailto:hello@choiwon\.dev\?subject=Cat%20Tower%20Builder/, `${file}: missing hello@choiwon.dev mailto with Cat Tower Builder subject`);
     assert.match(html, /hello@choiwon\.dev/, `${file}: missing hello@choiwon.dev text`);
-    assert.match(html, /2026-11-25/, `${file}: missing effective date 2026-11-25`);
-    assert.match(html, /Cat's Thoughts/, `${file}: missing EN app name`);
-    assert.match(html, /고양이의 생각/, `${file}: missing KO app name`);
+    assert.match(html, /2026-12-02/, `${file}: missing effective date 2026-12-02`);
+    assert.match(html, /<title>[^<]*Cat Tower Builder[^<]*캣타워 빌더[^<]*<\/title>/, `${file}: missing bilingual title with Cat Tower Builder & 캣타워 빌더`);
+    assert.match(html, /Cat Tower Builder/, `${file}: missing EN app name (Cat Tower Builder)`);
+    assert.match(html, /formerly (?:<strong>)?Cat's Thoughts(?:<\/strong>)?/, `${file}: missing EN former app name attribution`);
+    assert.match(html, /캣타워 빌더/, `${file}: missing KO app name (캣타워 빌더)`);
+    assert.match(html, /구 고양이의 생각 · Cat's Thoughts/, `${file}: missing KO former app name attribution`);
+    assert.match(html, /2\.1\.0/, `${file}: missing 2.1.0 version`);
     assert.match(html, /id6743672789/, `${file}: missing iOS App Store ID`);
     assert.match(html, /com\.aly\.CatsThoughts/, `${file}: missing Android package ID`);
-    assert.match(html, /100% free/i, `${file}: missing 100% free EN statement`);
-    assert.match(html, /100% 무료/, `${file}: missing 100% 무료 KO statement`);
+    assert.match(html, /Google AdMob/, `${file}: missing Google AdMob disclosure`);
+    assert.match(html, /RevenueCat/, `${file}: missing RevenueCat disclosure`);
+    assert.match(html, /Restore Purchases/, `${file}: missing Restore Purchases EN mention`);
+    assert.match(html, /구매 복원/, `${file}: missing 구매 복원 KO mention`);
     assert.match(html, /localStorage/, `${file}: missing localStorage mention`);
 
     for (const { label, regex } of forbiddenPatterns) {
@@ -84,6 +92,7 @@ for (const [file, html] of Object.entries(pages)) {
 
 // Page-specific assertions
 assert.match(index, /<link rel="canonical" href="https:\/\/won-space\.com\/CatsThoughts\/">/);
+assert.match(index, /<h1>Cat Tower Builder<\/h1>/);
 assert.match(index, /https:\/\/apps\.apple\.com\/app\/id6743672789/);
 assert.match(index, /https:\/\/apps\.apple\.com\/app\/cats-thoughts\/id6743672789/);
 assert.match(index, /https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.aly\.CatsThoughts/);
@@ -91,6 +100,14 @@ assert.match(index, /3D cat tower/i);
 assert.match(index, /3D 캣타워/);
 assert.match(index, /5 growth stages/i);
 assert.match(index, /5단계 성장 무대/);
+assert.match(index, /Free to play/i);
+assert.match(index, /기본 무료/);
+assert.match(index, /No forced interstitial\/banner ads/i);
+assert.match(index, /강제 광고 없음/);
+assert.match(index, /Optional 3x rewarded ads/i);
+assert.match(index, /1회 영구 팩 3종/);
+assert.match(index, /cannot recover/i);
+assert.match(index, /복구할 수 없습니다/);
 assert.match(index, /terms\.html/);
 assert.match(index, /privacy\.html/);
 assert.match(index, /support\.html/);
@@ -101,14 +118,17 @@ assert.match(terms, /Terms of Service/);
 assert.match(terms, /이용약관/);
 assert.match(terms, /https:\/\/apps\.apple\.com\/app\/id6743672789/);
 assert.match(terms, /https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.aly\.CatsThoughts/);
+assert.match(terms, /https:\/\/www\.apple\.com\/legal\/internet-services\/itunes\/dev\/stdeula\//);
 assert.match(terms, /5 growth stages/i);
 assert.match(terms, /5단계 성장 무대/);
-assert.match(terms, /no paid in-app purchases/i);
-assert.match(terms, /유료 인앱 결제/);
-assert.match(terms, /no subscriptions/i);
-assert.match(terms, /정기구독/);
-assert.match(terms, /no advertisements/i);
-assert.match(terms, /광고 없음/);
+assert.match(terms, /Ad-Free \+ Permanent 3x Booster Pass/);
+assert.match(terms, /광고 제거 \+ 영구 3배 부스터 패스/);
+assert.match(terms, /Artisan Workshop Starter Pack/);
+assert.match(terms, /장인 공방 스타터 팩/);
+assert.match(terms, /Premium Special Cat Pack/);
+assert.match(terms, /프리미엄 특별 고양이 팩/);
+assert.match(terms, /Cats_Thoughts_Pro/);
+assert.match(terms, /reportaproblem\.apple\.com/);
 assert.match(terms, /cannot recover/i);
 assert.match(terms, /복구할 수 없습니다/);
 assert.match(terms, /privacy\.html/);
@@ -119,10 +139,16 @@ assert.match(privacy, /Privacy Policy/);
 assert.match(privacy, /개인정보처리방침/);
 assert.match(privacy, /no registration and no login/i);
 assert.match(privacy, /회원가입이나 로그인을 요구하지 않으며/);
+assert.match(privacy, /AppTrackingTransparency/);
+assert.match(privacy, /\bATT\b/);
+assert.match(privacy, /\bIDFA\b/);
 assert.match(privacy, /AD_ID/);
-assert.match(privacy, /광고 ID\(<code>AD_ID<\/code>\)/);
-assert.match(privacy, /no third-party analytics|No External Analytics SDKs/i);
-assert.match(privacy, /외부 분석 SDK/);
+assert.match(privacy, /\$RCAnonymousID/);
+assert.match(privacy, /HTTPS\/TLS/);
+assert.match(privacy, /https:\/\/policies\.google\.com\/privacy/);
+assert.match(privacy, /https:\/\/www\.revenuecat\.com\/privacy/);
+assert.match(privacy, /not directed to children under 13/i);
+assert.match(privacy, /만 13세 미만/);
 assert.match(privacy, /tower placement, in-game coins, and unlock states/i);
 assert.match(privacy, /타워 배치, 코인, 해금 상태/);
 assert.match(privacy, /100% locally/i);
@@ -137,6 +163,12 @@ assert.match(support, /Support/);
 assert.match(support, /고객지원/);
 assert.match(support, /https:\/\/apps\.apple\.com\/app\/id6743672789/);
 assert.match(support, /https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.aly\.CatsThoughts/);
+assert.match(support, /Workshop Shop → Restore Purchases/);
+assert.match(support, /공방 상점 → 구매 복원/);
+assert.match(support, /Cats_Thoughts_Pro/);
+assert.match(support, /\bATT\b/);
+assert.match(support, /AD_ID/);
+assert.match(support, /HTTPS\/TLS/);
 assert.match(support, /minmax\(min\(100%, 300px\), 1fr\)/);
 assert.match(support, /cannot recover/i);
 assert.match(support, /복구할 수 없/);
