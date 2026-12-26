@@ -1,0 +1,90 @@
+:root {
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #F3F1EE;
+    color: #1C1A19;
+    font: 17px/1.65 -apple-system, "Apple SD Gothic Neo", sans-serif;
+}
+
+[lang="ko"] {
+    word-break: keep-all;
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    justify-content: space-between;
+    padding: 18px 20px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #DDD9D5;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+a {
+    color: #1E4D36;
+}
+
+main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px 20px 64px;
+}
+
+article + article {
+    margin-top: 56px;
+    border-top: 1px solid #DDD9D5;
+}
+
+h1 {
+    font-size: 32px;
+    line-height: 1.25;
+    margin: 40px 0 8px;
+}
+
+h2 {
+    font-size: 20px;
+    line-height: 1.35;
+    margin: 32px 0 6px;
+}
+
+p {
+    margin: 0 0 10px;
+}
+
+ul {
+    margin: 0 0 10px;
+    padding-inline-start: 22px;
+}
+
+li {
+    margin-bottom: 6px;
+}
+
+.date {
+    color: #5F5A57;
+}
+
+.lead {
+    font-size: 19px;
+}
+
+footer {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 20px 48px;
+    font-size: 15px;
+    color: #5F5A57;
+}
